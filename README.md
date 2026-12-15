@@ -20,6 +20,9 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+The landing page also includes a guest preview at `/guest`. It shows a sample player plan
+without requiring sign-in; sign in to analyze your own match feedback and save progress.
+
 ## Google sign-in with Supabase
 
 The home page introduces NextLevel. Signing in with Google opens the protected session
