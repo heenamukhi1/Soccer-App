@@ -263,6 +263,25 @@ export async function POST(request: Request) {
     return respond({ error: "Sign in to analyze a session." }, requestId, 401);
   }
 
+  const { data: account, error: roleError } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (roleError) {
+    console.error("[api/analyze] Could not load account role", { requestId, error: roleError });
+    return respond({ error: "Could not verify your player account." }, requestId, 500);
+  }
+
+  if (account?.role !== "player") {
+    console.warn("[api/analyze] Request rejected", {
+      requestId,
+      reason: "non_player_account",
+    });
+    return respond({ error: "Only player accounts can analyze a session." }, requestId, 403);
+  }
+
   let body: unknown;
 
   try {
