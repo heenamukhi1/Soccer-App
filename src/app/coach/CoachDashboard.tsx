@@ -2,8 +2,11 @@
 
 import { Activity, ArrowLeftRight, ArrowRight, Plus, Settings2, Users } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import SignOutButton from "../sign-out-button";
 import TeamCalendar, { type CalendarEvent } from "@/components/TeamCalendar";
+import EventVoiceFeedback from "./teams/[teamId]/EventVoiceFeedback";
 
 export type CoachTeam = {
   id: string;
@@ -22,6 +25,10 @@ export default function CoachDashboard({
   initialEvents: CalendarEvent[];
   canSwitchToPlayer: boolean;
 }) {
+  const router = useRouter();
+  const [feedbackEvent, setFeedbackEvent] = useState<CalendarEvent | null>(null);
+  const feedbackTeam = initialTeams.find((team) => team.id === feedbackEvent?.team_id);
+
   return (
     <main className="workspace coach-page">
       <header className="topbar">
@@ -84,7 +91,20 @@ export default function CoachDashboard({
         )}
       </section>
 
-      <TeamCalendar events={initialEvents} title="All your teams" />
+      <TeamCalendar
+        events={initialEvents}
+        title="All your teams"
+        onEventFeedback={setFeedbackEvent}
+      />
+      {feedbackEvent && feedbackTeam && (
+        <EventVoiceFeedback
+          teamId={feedbackTeam.id}
+          teamName={feedbackTeam.name}
+          event={feedbackEvent}
+          onClose={() => setFeedbackEvent(null)}
+          onSent={() => router.refresh()}
+        />
+      )}
       <footer className="page-footer"><span>NextLevel <span>COACH STUDIO</span></span><span>BETTER SESSIONS. BETTER PLAYERS.</span></footer>
     </main>
   );

@@ -7,6 +7,7 @@ import { useState } from "react";
 import TeamCalendar, { type CalendarEvent } from "@/components/TeamCalendar";
 import { createClient } from "@/lib/supabase/client";
 import SignOutButton from "@/app/sign-out-button";
+import EventVoiceFeedback from "./EventVoiceFeedback";
 
 export type CoachRosterPlayer = {
   player_id: string;
@@ -68,6 +69,7 @@ export default function CoachTeamDetail({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
+  const [feedbackEvent, setFeedbackEvent] = useState<CalendarEvent | null>(null);
 
   const sortedEvents = [...initialEvents].sort((left, right) => left.starts_at.localeCompare(right.starts_at));
 
@@ -272,7 +274,20 @@ export default function CoachTeamDetail({
         </section>
       </div>
 
-      <TeamCalendar events={initialEvents} title={`${team.name} calendar`} />
+      <TeamCalendar
+        events={initialEvents}
+        title={`${team.name} calendar`}
+        onEventFeedback={setFeedbackEvent}
+      />
+      {feedbackEvent && (
+        <EventVoiceFeedback
+          teamId={team.id}
+          teamName={team.name}
+          event={feedbackEvent}
+          onClose={() => setFeedbackEvent(null)}
+          onSent={() => router.refresh()}
+        />
+      )}
 
       <section className="team-upcoming-section">
         <div className="coach-section-heading"><div><span className="section-kicker">THIS TEAM ONLY</span><h2>Scheduled events</h2></div></div>

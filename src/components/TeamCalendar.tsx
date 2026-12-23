@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mic } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 export type CalendarEvent = {
@@ -16,6 +16,8 @@ export type CalendarEvent = {
   rsvp_status?: "yes" | "no" | null;
   yes_count?: number;
   no_count?: number;
+  yes_players?: string[] | null;
+  no_players?: string[] | null;
 };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -43,10 +45,12 @@ export default function TeamCalendar({
   events,
   title = "Calendar",
   onRsvp,
+  onEventFeedback,
 }: {
   events: CalendarEvent[];
   title?: string;
   onRsvp?: (eventId: string, response: "yes" | "no" | null) => Promise<void>;
+  onEventFeedback?: (event: CalendarEvent) => void;
 }) {
   const [month, setMonth] = useState(() => {
     const now = new Date();
@@ -236,6 +240,18 @@ export default function TeamCalendar({
                 <p>{selectedEvent.notes}</p>
               </div>
             )}
+            {onEventFeedback && (
+              <button
+                className="event-feedback-open-button"
+                type="button"
+                onClick={() => {
+                  onEventFeedback(selectedEvent);
+                  setSelectedEventId("");
+                }}
+              >
+                <Mic size={15} /> Give feedback for this event
+              </button>
+            )}
             {onRsvp ? (
               <div className="event-rsvp">
                 <div className="event-rsvp-heading">
@@ -274,6 +290,27 @@ export default function TeamCalendar({
                     Clear my RSVP
                   </button>
                 )}
+              </div>
+            ) : Array.isArray(selectedEvent.yes_players) && Array.isArray(selectedEvent.no_players) ? (
+              <div className="event-rsvp-attendance">
+                <h3>Player responses</h3>
+                <div className="event-rsvp-attendance-groups">
+                  {([
+                    { label: "Coming", names: selectedEvent.yes_players, tone: "attending" },
+                    { label: "Can’t make it", names: selectedEvent.no_players, tone: "unavailable" },
+                  ] as const).map(({ label, names, tone }) => (
+                    <section className={`event-rsvp-attendance-group ${tone}`} key={label}>
+                      <h4>{label} <span>{names.length}</span></h4>
+                      {names.length ? (
+                        <ul>
+                          {names.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}
+                        </ul>
+                      ) : (
+                        <p>No players yet</p>
+                      )}
+                    </section>
+                  ))}
+                </div>
               </div>
             ) : (
               <div className="event-rsvp-summary">

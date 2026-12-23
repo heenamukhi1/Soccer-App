@@ -13,6 +13,13 @@ async function ProtectedSessionBuilder() {
     redirect("/");
   }
 
+  const { data: account, error: accountError } = await supabase
+    .from("user_roles")
+    .select("role, coach_enabled")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (accountError) throw accountError;
+
   const { data: profile } = await supabase
     .from("player_profiles")
     .select("name, position, positions, preferred_foot, age")
@@ -46,7 +53,14 @@ async function ProtectedSessionBuilder() {
     }));
   }
 
-  return <SessionBuilder profile={profile} initialAnalysis={initialAnalysis} initialAnalyses={initialAnalyses} />;
+  return (
+    <SessionBuilder
+      profile={profile}
+      initialAnalysis={initialAnalysis}
+      initialAnalyses={initialAnalyses}
+      canSwitchToCoach={account?.role === "player"}
+    />
+  );
 }
 
 export default function SessionBuilderPage() {

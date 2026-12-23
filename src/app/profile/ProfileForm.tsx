@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowLeftRight, ArrowRight, Save } from "lucide-react";
+import { Activity, ArrowRight, Save } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -54,7 +54,6 @@ export default function ProfileForm({
     age: profile?.age ?? 0,
   });
   const [saving, setSaving] = useState(false);
-  const [switchingToCoach, setSwitchingToCoach] = useState(false);
   const [error, setError] = useState("");
 
   function update(field: keyof PlayerProfile, value: string | number | string[]) {
@@ -110,23 +109,6 @@ export default function ProfileForm({
     }
   }
 
-  async function switchToCoach() {
-    setSwitchingToCoach(true);
-    setError("");
-
-    try {
-      const supabase = createClient();
-      const { error: accessError } = await supabase.rpc("enable_coach_access");
-      if (accessError) throw accessError;
-
-      router.replace("/coach");
-      router.refresh();
-    } catch (switchError) {
-      setError(switchError instanceof Error ? switchError.message : "Could not enable coach access.");
-      setSwitchingToCoach(false);
-    }
-  }
-
   const selectedPositions = Array.isArray(form.position) ? form.position : [];
 
   return (
@@ -143,20 +125,7 @@ export default function ProfileForm({
       <ProfileSectionTabs active="profile" />
       <section className="profile-shell">
         <div className="profile-heading">
-          <div className="profile-heading-top">
-            <div className="eyebrow"><span className="live-dot" /> {profile ? "PLAYER PROFILE" : "WELCOME TO NEXTLEVEL"}</div>
-            {profile && (
-              <button
-                className="profile-switch-button"
-                type="button"
-                disabled={switchingToCoach}
-                onClick={() => void switchToCoach()}
-              >
-                <ArrowLeftRight size={15} aria-hidden="true" />
-                {switchingToCoach ? "Switching..." : "Switch to coach profile"}
-              </button>
-            )}
-          </div>
+          <div className="eyebrow"><span className="live-dot" /> {profile ? "PLAYER PROFILE" : "WELCOME TO NEXTLEVEL"}</div>
           <h1>{profile ? "Edit your profile." : "Tell us about you."}</h1>
           <p>{profile ? "Keep your player details up to date." : "Set up your player profile so your training feedback starts with you."}</p>
         </div>

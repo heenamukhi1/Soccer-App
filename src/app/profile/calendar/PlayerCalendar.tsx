@@ -1,3 +1,5 @@
+"use client";
+
 import { Activity, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
