@@ -25,8 +25,22 @@ without requiring sign-in; sign in to analyze your own match feedback and save p
 
 ## Google sign-in with Supabase
 
-The home page introduces NextLevel. Signing in with Google opens the protected session
-builder at `/session-builder` through `/auth/callback`.
+After signing in with Google, new users choose a player or coach account before profile
+setup. Existing accounts are kept as player accounts. Players can join multiple teams from
+profile settings with a coach's join code. Coaches can create multiple teams and share each
+team's generated code from `/coach`; rosters display player names only.
+
+Apply the Supabase migrations before using role selection and team management. The
+`20261223000000_add_account_roles_and_teams.sql` migration backfills existing player
+accounts as players and creates the role, team, and membership policies and RPC functions.
+Apply it once through the Supabase SQL Editor. The later
+`20261223150000_add_player_coach_access.sql` migration enables existing player accounts to
+also use the coach dashboard; apply it after the first migration. Players can switch to the
+coach dashboard from edit profile and back to player tools from the coach dashboard.
+Google sign-in itself is unchanged; the role choice appears after OAuth returns to the app
+for accounts that do not yet have a saved role.
+The `20261223203200_fix_team_creation_join_code.sql` migration fixes team creation for
+projects where the earlier migrations have already been applied. Apply it after them.
 
 1. Create a Supabase project and copy its project URL and anonymous key.
 2. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `.env.local`.
@@ -42,8 +56,8 @@ builder at `/session-builder` through `/auth/callback`.
 
 `GOOGLE_API_KEY` is only for Gemini analysis; it is not a Google sign-in credential.
 
-Never commit `.env.local` or share its secrets. The session builder and its analysis
-endpoint both require a signed-in Supabase account.
+Never commit `.env.local` or share its secrets. Player analysis requires a signed-in player
+account.
 
 Edit the landing page in `src/app/page.tsx` or the session builder in
 `src/app/session-builder/SessionBuilder.tsx`. The page auto-updates as you edit.

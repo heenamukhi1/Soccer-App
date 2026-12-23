@@ -26,17 +26,84 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
 
-  const protectedRoutes = ["/session-builder", "/training-schedule", "/progress", "/profile", "/welcome-back", "/analysis"];
-  if (!user && protectedRoutes.some((route) => request.nextUrl.pathname.startsWith(route))) {
+  const pathname = request.nextUrl.pathname;
+  const protectedRoutes = [
+    "/account-type",
+    "/coach",
+    "/session-builder",
+    "/training-schedule",
+    "/progress",
+    "/profile",
+    "/welcome-back",
+    "/analysis",
+  ];
+
+  if (!user && protectedRoutes.some((route) => pathname.startsWith(route))) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  if (user && request.nextUrl.pathname === "/") {
-    const { data: profile } = await supabase
+  if (!user) return response;
+
+  const playerRoutes = [
+    "/session-builder",
+    "/training-schedule",
+    "/progress",
+    "/profile",
+    "/welcome-back",
+    "/analysis",
+  ];
+  const needsRole =
+    pathname === "/" ||
+    pathname.startsWith("/account-type") ||
+    pathname.startsWith("/coach") ||
+    playerRoutes.some((route) => pathname.startsWith(route));
+
+  if (!needsRole) return response;
+
+  const { data: account, error: roleError } = await supabase
+    .from("user_roles")
+    .select("role, coach_enabled")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (roleError) {
+    console.error("[proxy] Could not load account role", roleError);
+    return NextResponse.json({ error: "Could not load your account role." }, { status: 500 });
+  }
+
+  const role = account?.role;
+  const canCoach = role === "coach" || account?.coach_enabled === true;
+  if (role !== "coach" && role !== "player") {
+    if (pathname === "/account-type") return response;
+    return NextResponse.redirect(new URL("/account-type", request.url));
+  }
+
+  if (pathname === "/account-type") {
+    return NextResponse.redirect(new URL(role === "coach" ? "/coach" : "/session-builder", request.url));
+  }
+
+  if (role === "coach" && playerRoutes.some((route) => pathname.startsWith(route))) {
+    return NextResponse.redirect(new URL("/coach", request.url));
+  }
+
+  if (pathname.startsWith("/coach") && !canCoach) {
+    return NextResponse.redirect(new URL("/session-builder", request.url));
+  }
+
+  if (role === "coach" && pathname === "/") {
+    return NextResponse.redirect(new URL("/coach", request.url));
+  }
+
+  if (role === "player" && pathname === "/") {
+    const { data: profile, error: profileError } = await supabase
       .from("player_profiles")
       .select("user_id")
       .eq("user_id", user.id)
       .maybeSingle();
+    if (profileError) {
+      console.error("[proxy] Could not load player profile", profileError);
+      return NextResponse.json({ error: "Could not load your player profile." }, { status: 500 });
+    }
 
     return NextResponse.redirect(
       new URL(profile ? "/welcome-back" : "/profile", request.url),
@@ -47,5 +114,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/session-builder/:path*", "/training-schedule/:path*", "/progress/:path*", "/profile/:path*", "/welcome-back/:path*", "/analysis/:path*", "/api/analyze"],
+  matcher: ["/", "/account-type/:path*", "/coach/:path*", "/session-builder/:path*", "/training-schedule/:path*", "/progress/:path*", "/profile/:path*", "/welcome-back/:path*", "/analysis/:path*", "/api/analyze"],
 };

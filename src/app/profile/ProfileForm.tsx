@@ -1,10 +1,11 @@
 "use client";
 
-import { Activity, ArrowRight, Save } from "lucide-react";
+import { Activity, ArrowLeftRight, ArrowRight, Save } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import TeamMemberships, { type PlayerTeam } from "./TeamMemberships";
 
 export type PlayerProfile = {
   name: string;
@@ -28,7 +29,13 @@ const PITCH_POSITIONS = [
   { label: "GK", left: 50, top: 88 },
 ];
 
-export default function ProfileForm({ profile }: { profile: PlayerProfile | null }) {
+export default function ProfileForm({
+  profile,
+  teams,
+}: {
+  profile: PlayerProfile | null;
+  teams: PlayerTeam[];
+}) {
   const router = useRouter();
   const validPositionLabels = new Set(PITCH_POSITIONS.map(({ label }) => label));
   const rawInitialPositions = profile?.positions?.length
@@ -46,6 +53,7 @@ export default function ProfileForm({ profile }: { profile: PlayerProfile | null
     age: profile?.age ?? 0,
   });
   const [saving, setSaving] = useState(false);
+  const [switchingToCoach, setSwitchingToCoach] = useState(false);
   const [error, setError] = useState("");
 
   function update(field: keyof PlayerProfile, value: string | number | string[]) {
@@ -101,6 +109,23 @@ export default function ProfileForm({ profile }: { profile: PlayerProfile | null
     }
   }
 
+  async function switchToCoach() {
+    setSwitchingToCoach(true);
+    setError("");
+
+    try {
+      const supabase = createClient();
+      const { error: accessError } = await supabase.rpc("enable_coach_access");
+      if (accessError) throw accessError;
+
+      router.replace("/coach");
+      router.refresh();
+    } catch (switchError) {
+      setError(switchError instanceof Error ? switchError.message : "Could not enable coach access.");
+      setSwitchingToCoach(false);
+    }
+  }
+
   const selectedPositions = Array.isArray(form.position) ? form.position : [];
 
   return (
@@ -116,7 +141,20 @@ export default function ProfileForm({ profile }: { profile: PlayerProfile | null
 
       <section className="profile-shell">
         <div className="profile-heading">
-          <div className="eyebrow"><span className="live-dot" /> {profile ? "PLAYER PROFILE" : "WELCOME TO NEXTLEVEL"}</div>
+          <div className="profile-heading-top">
+            <div className="eyebrow"><span className="live-dot" /> {profile ? "PLAYER PROFILE" : "WELCOME TO NEXTLEVEL"}</div>
+            {profile && (
+              <button
+                className="profile-switch-button"
+                type="button"
+                disabled={switchingToCoach}
+                onClick={() => void switchToCoach()}
+              >
+                <ArrowLeftRight size={15} aria-hidden="true" />
+                {switchingToCoach ? "Switching..." : "Switch to coach profile"}
+              </button>
+            )}
+          </div>
           <h1>{profile ? "Edit your profile." : "Tell us about you."}</h1>
           <p>{profile ? "Keep your player details up to date." : "Set up your player profile so your training feedback starts with you."}</p>
         </div>
@@ -171,6 +209,7 @@ export default function ProfileForm({ profile }: { profile: PlayerProfile | null
           </button>
         </form>
       </section>
+      <TeamMemberships initialTeams={teams} />
     </main>
   );
 }

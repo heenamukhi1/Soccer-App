@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import ProfileForm from "./ProfileForm";
+import type { PlayerTeam } from "./TeamMemberships";
 
 async function ProtectedProfile() {
   await connection();
@@ -11,13 +12,29 @@ async function ProtectedProfile() {
 
   if (!user) redirect("/");
 
-  const { data: profile } = await supabase
+  const { data: account, error: roleError } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (roleError) throw roleError;
+  if (account?.role !== "player") redirect(account?.role === "coach" ? "/coach" : "/account-type");
+
+  const { data: profile, error: profileError } = await supabase
     .from("player_profiles")
     .select("name, position, positions, preferred_foot, age")
     .eq("user_id", user.id)
     .maybeSingle();
+  if (profileError) throw profileError;
 
-  return <ProfileForm profile={profile ?? null} />;
+  const { data: teamRows, error: teamsError } = await supabase.rpc("get_player_teams");
+  if (teamsError) throw teamsError;
+  const teams: PlayerTeam[] = (teamRows ?? []).map((team: { team_id: string; team_name: string }) => ({
+    id: team.team_id,
+    name: team.team_name,
+  }));
+
+  return <ProfileForm profile={profile ?? null} teams={teams} />;
 }
 
 export default function ProfilePage() {

@@ -13,11 +13,34 @@ export async function GET(request: NextRequest) {
       const { data: { user } } = await supabase.auth.getUser();
 
       if (user) {
-        const { data: profile } = await supabase
+        const { data: account, error: roleError } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (roleError) {
+          console.error("[auth/callback] Could not load account role", roleError);
+          return NextResponse.redirect(`${origin}/?error=auth`);
+        }
+
+        if (!account) {
+          return NextResponse.redirect(`${origin}/account-type`);
+        }
+
+        if (account.role === "coach") {
+          return NextResponse.redirect(`${origin}/coach`);
+        }
+
+        const { data: profile, error: profileError } = await supabase
           .from("player_profiles")
           .select("user_id")
           .eq("user_id", user.id)
           .maybeSingle();
+        if (profileError) {
+          console.error("[auth/callback] Could not load player profile", profileError);
+          return NextResponse.redirect(`${origin}/?error=auth`);
+        }
 
         return NextResponse.redirect(`${origin}${profile ? "/welcome-back" : "/profile"}`);
       }
