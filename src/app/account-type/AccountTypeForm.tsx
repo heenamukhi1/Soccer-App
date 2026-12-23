@@ -42,7 +42,7 @@ export default function AccountTypeForm() {
         destinationRole = existingRole.role;
       }
 
-      router.replace(destinationRole === "coach" ? "/coach" : "/profile");
+      router.replace(destinationRole === "coach" ? "/coach/create-team" : "/profile");
       router.refresh();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Could not save your account type.");

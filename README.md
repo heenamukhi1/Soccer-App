@@ -31,9 +31,9 @@ profile settings with a coach's join code. Coaches can create multiple teams and
 team's generated code from `/coach`; rosters display player names only.
 
 Apply the Supabase migrations before using role selection and team management. The
-`20261223000000_add_account_roles_and_teams.sql` migration backfills existing player
-accounts as players and creates the role, team, and membership policies and RPC functions.
-Apply it once through the Supabase SQL Editor. The later
+`20261223000000_add_account_roles_and_teams.sql` migration marks existing accounts as
+players and creates the role, team, and membership policies and RPC functions. Apply it
+once through the Supabase SQL Editor. The later
 `20261223150000_add_player_coach_access.sql` migration enables existing player accounts to
 also use the coach dashboard; apply it after the first migration. Players can switch to the
 coach dashboard from edit profile and back to player tools from the coach dashboard.
@@ -41,6 +41,16 @@ Google sign-in itself is unchanged; the role choice appears after OAuth returns 
 for accounts that do not yet have a saved role.
 The `20261223203200_fix_team_creation_join_code.sql` migration fixes team creation for
 projects where the earlier migrations have already been applied. Apply it after them.
+The `20261223210600_add_team_hub_and_shared_calendars.sql` migration adds team colors,
+team-specific rosters and shared event calendars. Apply it after the other migrations.
+New coaches can skip team creation and continue to the coach dashboard. Players see calendar
+events only for teams they have joined.
+The `20261223211500_add_team_name_management.sql` migration lets coaches rename their teams
+from `/coach/manage`; apply it after the team hub migration. The dashboard's **Manage your
+teams** button opens that page, where coaches can edit names, copy join codes, and add teams.
+The `20261223214200_add_event_rsvp_and_team_feedback.sql` migration adds event notes, player
+RSVPs, and private text or voice feedback linked to team events. Apply it after the team-name
+migration.
 
 1. Create a Supabase project and copy its project URL and anonymous key.
 2. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `.env.local`.

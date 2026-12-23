@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import TeamMemberships, { type PlayerTeam } from "./TeamMemberships";
+import ProfileSectionTabs from "./ProfileSectionTabs";
 
 export type PlayerProfile = {
   name: string;
@@ -139,6 +140,7 @@ export default function ProfileForm({
         </Link>
       </header>
 
+      <ProfileSectionTabs active="profile" />
       <section className="profile-shell">
         <div className="profile-heading">
           <div className="profile-heading-top">

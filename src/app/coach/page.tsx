@@ -3,15 +3,14 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import CoachDashboard, { type CoachTeam } from "./CoachDashboard";
+import type { CalendarEvent } from "@/components/TeamCalendar";
 
 type CoachTeamRow = {
   team_id: string;
   team_name: string;
   join_code: string;
-};
-type CoachRosterRow = {
-  player_name: string;
-  joined_at: string;
+  team_color: string;
+  player_count: number;
 };
 
 async function ProtectedCoachDashboard() {
@@ -32,29 +31,25 @@ async function ProtectedCoachDashboard() {
 
   const { data: teamRows, error: teamsError } = await supabase.rpc("get_coach_teams");
   if (teamsError) throw teamsError;
+  const { data: eventRows, error: eventsError } = await supabase.rpc("get_coach_calendar");
+  if (eventsError) throw eventsError;
 
-  const teams: CoachTeam[] = await Promise.all((teamRows ?? []).map(async (team: CoachTeamRow) => {
-    const { data: rosterRows, error: rosterError } = await supabase.rpc(
-      "get_coach_team_roster",
-      { p_team_id: team.team_id },
-    );
-    if (rosterError) {
-      console.error("[coach] Could not load team roster", { teamId: team.team_id, error: rosterError });
-      throw new Error("Could not load your team roster.");
-    }
-
-    return {
-      id: team.team_id,
-      name: team.team_name,
-      joinCode: team.join_code,
-      players: (rosterRows ?? []).map((player: CoachRosterRow) => ({
-        name: player.player_name,
-        joinedAt: player.joined_at,
-      })),
-    };
+  const teams: CoachTeam[] = (teamRows ?? []).map((team: CoachTeamRow) => ({
+    id: team.team_id,
+    name: team.team_name,
+    joinCode: team.join_code,
+    color: team.team_color,
+    playerCount: Number(team.player_count),
   }));
+  const events: CalendarEvent[] = (eventRows ?? []).map((event: CalendarEvent) => event);
 
-  return <CoachDashboard initialTeams={teams} canSwitchToPlayer={account?.role === "player"} />;
+  return (
+    <CoachDashboard
+      initialTeams={teams}
+      initialEvents={events}
+      canSwitchToPlayer={account?.role === "player"}
+    />
+  );
 }
 
 export default function CoachPage() {
