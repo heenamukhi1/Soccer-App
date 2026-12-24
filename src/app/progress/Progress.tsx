@@ -1,8 +1,9 @@
 "use client";
 
-import { Activity, CalendarDays, Clock3, Package, Plus, Trash2, TrendingUp } from "lucide-react";
+import { Activity, CalendarDays, Plus, Trash2, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import PlayerToolsNav from "@/components/PlayerToolsNav";
 import SignOutButton from "../sign-out-button";
 
 type ProgressEntry = {
@@ -302,12 +303,10 @@ export default function Progress() {
         </Link>
         <div className="topbar-right">
           <span className="season-label">PLAYER DEVELOPMENT <span>·</span> 2026 / 27</span>
-          <Link className="edit-profile-button" href="/session-builder?view=session">Session Builder</Link>
-          <Link className="side-nav-button" href="/session-builder?view=library"><Package size={14} /> Library</Link>
-          <Link className="side-nav-button" href="/training-schedule"><Clock3 size={14} /> Training Schedule</Link>
           <SignOutButton />
         </div>
       </header>
+      <PlayerToolsNav activeTool="progress" />
 
       <section className="page-heading">
         <div>

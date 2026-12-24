@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowLeft, ArrowLeftRight, ArrowRight, Clipboard, Palette, Plus, Trash2 } from "lucide-react";
+import { Activity, ArrowLeft, ArrowLeftRight, ArrowRight, Clipboard, Palette, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -65,13 +65,10 @@ export default function CoachTeamDetail({
   const [eventLocation, setEventLocation] = useState("");
   const [eventNotes, setEventNotes] = useState("");
   const [savingEvent, setSavingEvent] = useState(false);
-  const [deletingEvent, setDeletingEvent] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
   const [feedbackEvent, setFeedbackEvent] = useState<CalendarEvent | null>(null);
-
-  const sortedEvents = [...initialEvents].sort((left, right) => left.starts_at.localeCompare(right.starts_at));
 
   async function copyJoinCode() {
     setError("");
@@ -134,22 +131,17 @@ export default function CoachTeamDetail({
     }
   }
 
-  async function deleteEvent(eventId: string) {
-    if (!window.confirm("Remove this game or practice from the team calendar?")) return;
-    setDeletingEvent(eventId);
-    setError("");
-    setNotice("");
+  async function deleteEvent(event: CalendarEvent) {
     try {
       const supabase = createClient();
       const { error: deleteError } = await supabase.rpc("delete_team_event", {
-        p_event_id: eventId,
+        p_event_id: event.event_id,
       });
       if (deleteError) throw deleteError;
       router.refresh();
+      return true;
     } catch (deleteError) {
-      setError(errorMessage(deleteError, "Could not remove the calendar event."));
-    } finally {
-      setDeletingEvent("");
+      throw new Error(errorMessage(deleteError, "Could not remove the calendar event."));
     }
   }
 
@@ -278,6 +270,7 @@ export default function CoachTeamDetail({
         events={initialEvents}
         title={`${team.name} calendar`}
         onEventFeedback={setFeedbackEvent}
+        onDeleteEvent={deleteEvent}
       />
       {feedbackEvent && (
         <EventVoiceFeedback
@@ -288,34 +281,6 @@ export default function CoachTeamDetail({
           onSent={() => router.refresh()}
         />
       )}
-
-      <section className="team-upcoming-section">
-        <div className="coach-section-heading"><div><span className="section-kicker">THIS TEAM ONLY</span><h2>Scheduled events</h2></div></div>
-        {sortedEvents.length ? (
-          <ul className="team-upcoming-list">
-            {sortedEvents.map((event) => (
-              <li key={event.event_id}>
-                <span className={`team-event-type ${event.event_type}`} style={{ backgroundColor: color }}>
-                  {event.event_type === "game" ? "GAME" : "PRACTICE"}
-                </span>
-                <span className="team-upcoming-details">
-                  <strong>{event.title}</strong>
-                  <small>{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.starts_at))}{event.location ? ` · ${event.location}` : ""}</small>
-                </span>
-                <button
-                  className="team-event-delete"
-                  type="button"
-                  onClick={() => void deleteEvent(event.event_id)}
-                  disabled={deletingEvent === event.event_id}
-                  aria-label={`Remove ${event.title}`}
-                >
-                  <Trash2 size={15} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="coach-empty-copy">No games or practices yet. Add one above to share it with this team.</p>}
-      </section>
 
       <footer className="page-footer"><span>NextLevel <span>COACH STUDIO</span></span><span>BETTER SESSIONS. BETTER PLAYERS.</span></footer>
     </main>

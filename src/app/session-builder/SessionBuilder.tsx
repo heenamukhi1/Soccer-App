@@ -7,7 +7,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
-  CalendarDays,
   ChevronDown,
   Clock3,
   Dumbbell,
@@ -28,6 +27,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import PlayerToolsNav from "@/components/PlayerToolsNav";
 import SignOutButton from "../sign-out-button";
 
 type Strength = { name: string; detail: string };
@@ -802,7 +802,6 @@ export default function SessionBuilder({
           <span className="brand-tagline">PERFORMANCE STUDIO</span>
         </a>
         <div className="topbar-right">
-          <span className="season-label">PLAYER DEVELOPMENT <span>·</span> 2026 / 27</span>
           {canSwitchToCoach && (
             <button
               className="coach-switch-button"
@@ -814,34 +813,21 @@ export default function SessionBuilder({
               {switchingToCoach ? "Switching..." : "Switch to coach profile"}
             </button>
           )}
-          <Link className="edit-profile-button" href="/profile">Edit profile</Link>
-          <button
-            className="side-nav-button"
-            type="button"
-            onClick={() => setActiveView("library")}
-          >
-            <Library size={14} aria-hidden="true" />
-            Library
-            <span className="side-nav-count">{savedDrills.length}</span>
-          </button>
-          <Link className="side-nav-button" href="/training-schedule">
-            <CalendarDays size={14} aria-hidden="true" />
-            Training Schedule
-          </Link>
-          <Link className="side-nav-button" href="/progress">
-            <TrendingUp size={14} aria-hidden="true" />
-            Progress
-          </Link>
           <SignOutButton />
         </div>
       </header>
+      <PlayerToolsNav
+        activeTool={activeView}
+        savedDrillCount={savedDrills.length}
+        onViewChange={setActiveView}
+      />
       {coachSwitchError && <p className="profile-error" role="alert">{coachSwitchError}</p>}
 
       <section className="page-heading" id="home">
         <div>
           <div className="eyebrow"><span className="live-dot" /> YOUR NEXT EDGE STARTS HERE</div>
           <h1>Make every session <span>count.</span></h1>
-          <p className="page-description">Turn the coach&apos;s eye into a clearer plan for the pitch.</p>
+          <p className="page-description">Turn match feedback into a clear development plan and weekly training sessions.</p>
         </div>
       </section>
 

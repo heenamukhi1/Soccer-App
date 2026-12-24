@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Mic } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mic, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 export type CalendarEvent = {
@@ -46,11 +46,13 @@ export default function TeamCalendar({
   title = "Calendar",
   onRsvp,
   onEventFeedback,
+  onDeleteEvent,
 }: {
   events: CalendarEvent[];
   title?: string;
   onRsvp?: (eventId: string, response: "yes" | "no" | null) => Promise<void>;
   onEventFeedback?: (event: CalendarEvent) => void;
+  onDeleteEvent?: (event: CalendarEvent) => Promise<boolean>;
 }) {
   const [month, setMonth] = useState(() => {
     const now = new Date();
@@ -61,6 +63,8 @@ export default function TeamCalendar({
   const [rsvpOverrides, setRsvpOverrides] = useState<Record<string, "yes" | "no" | null>>({});
   const [savingRsvpId, setSavingRsvpId] = useState("");
   const [rsvpError, setRsvpError] = useState("");
+  const [eventActionError, setEventActionError] = useState("");
+  const [deletingEventId, setDeletingEventId] = useState("");
 
   const calendarDays = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
@@ -108,6 +112,20 @@ export default function TeamCalendar({
       setRsvpError(error instanceof Error ? error.message : "Could not save your RSVP.");
     } finally {
       setSavingRsvpId("");
+    }
+  }
+
+  async function deleteEvent(event: CalendarEvent) {
+    if (!onDeleteEvent || !window.confirm(`Remove “${event.title}” from this team calendar?`)) return;
+    setDeletingEventId(event.event_id);
+    setEventActionError("");
+    try {
+      const deleted = await onDeleteEvent(event);
+      if (deleted) setSelectedEventId("");
+    } catch (error) {
+      setEventActionError(error instanceof Error ? error.message : "Could not remove this event.");
+    } finally {
+      setDeletingEventId("");
     }
   }
 
@@ -187,6 +205,7 @@ export default function TeamCalendar({
                   onClick={() => {
                     setSelectedEventId(event.event_id);
                     setRsvpError("");
+                    setEventActionError("");
                   }}
                   aria-label={`View details for ${event.title}`}
                 >
@@ -240,17 +259,31 @@ export default function TeamCalendar({
                 <p>{selectedEvent.notes}</p>
               </div>
             )}
-            {onEventFeedback && (
-              <button
-                className="event-feedback-open-button"
-                type="button"
-                onClick={() => {
-                  onEventFeedback(selectedEvent);
-                  setSelectedEventId("");
-                }}
-              >
-                <Mic size={15} /> Give feedback for this event
-              </button>
+            {(onEventFeedback || onDeleteEvent) && (
+              <div className="calendar-event-coach-actions">
+                {onEventFeedback && (
+                  <button
+                    className="event-feedback-open-button"
+                    type="button"
+                    onClick={() => {
+                      onEventFeedback(selectedEvent);
+                      setSelectedEventId("");
+                    }}
+                  >
+                    <Mic size={15} /> Give feedback
+                  </button>
+                )}
+                {onDeleteEvent && (
+                  <button
+                    className="event-delete-button"
+                    type="button"
+                    onClick={() => void deleteEvent(selectedEvent)}
+                    disabled={deletingEventId === selectedEvent.event_id}
+                  >
+                    <Trash2 size={14} /> {deletingEventId === selectedEvent.event_id ? "Removing…" : "Remove event"}
+                  </button>
+                )}
+              </div>
             )}
             {onRsvp ? (
               <div className="event-rsvp">
@@ -319,6 +352,7 @@ export default function TeamCalendar({
               </div>
             )}
             {rsvpError && <p className="profile-error" role="alert">{rsvpError}</p>}
+            {eventActionError && <p className="profile-error" role="alert">{eventActionError}</p>}
           </section>
         </div>
       )}

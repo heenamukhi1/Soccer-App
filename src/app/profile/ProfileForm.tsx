@@ -4,9 +4,9 @@ import { Activity, ArrowRight, Save } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import PlayerToolsNav from "@/components/PlayerToolsNav";
 import { createClient } from "@/lib/supabase/client";
 import TeamMemberships, { type PlayerTeam } from "./TeamMemberships";
-import ProfileSectionTabs from "./ProfileSectionTabs";
 
 export type PlayerProfile = {
   name: string;
@@ -122,7 +122,7 @@ export default function ProfileForm({
         </Link>
       </header>
 
-      <ProfileSectionTabs active="profile" />
+      <PlayerToolsNav activeTool="profile" />
       <section className="profile-shell">
         <div className="profile-heading">
           <div className="eyebrow"><span className="live-dot" /> {profile ? "PLAYER PROFILE" : "WELCOME TO NEXTLEVEL"}</div>

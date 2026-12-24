@@ -1,8 +1,9 @@
 "use client";
 
-import { Activity, CalendarDays, Clock3, Package, Plus, Trash2, TrendingUp } from "lucide-react";
+import { Activity, CalendarDays, Clock3, Package, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import PlayerToolsNav from "@/components/PlayerToolsNav";
 import SignOutButton from "../sign-out-button";
 
 type Availability = {
@@ -525,20 +526,10 @@ export default function TrainingSchedule({
         </Link>
         <div className="topbar-right">
           <span className="season-label">PLAYER DEVELOPMENT <span>·</span> 2026 / 27</span>
-          <Link className="edit-profile-button" href="/session-builder?view=session">
-            Session Builder
-          </Link>
-          <Link className="side-nav-button" href="/session-builder?view=library">
-            <Package size={14} aria-hidden="true" />
-            Library
-          </Link>
-          <Link className="side-nav-button" href="/progress">
-            <TrendingUp size={14} aria-hidden="true" />
-            Progress
-          </Link>
           <SignOutButton />
         </div>
       </header>
+      <PlayerToolsNav activeTool="schedule" />
 
       <section className="page-heading">
         <div>
