@@ -244,7 +244,7 @@ export default function EventVoiceFeedback({
       <section className="calendar-event-dialog event-feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="event-feedback-title">
         <button className="calendar-event-close" type="button" onClick={onClose} disabled={recording || processing || sending} aria-label="Close event feedback">×</button>
         <span className={`calendar-detail-type ${event.event_type}`} style={{ backgroundColor: event.team_color }}>
-          {event.event_type === "game" ? "GAME FEEDBACK" : "PRACTICE FEEDBACK"}
+          {event.event_type === "game" ? "GAME FEEDBACK" : event.event_type === "other" ? "EVENT FEEDBACK" : "PRACTICE FEEDBACK"}
         </span>
         <h2 id="event-feedback-title">{event.title}</h2>
         <p className="event-feedback-context">{teamName} · {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.starts_at))}</p>

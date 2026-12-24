@@ -16,6 +16,7 @@ type CoachRosterRow = {
   player_id: string;
   player_name: string;
   positions: string[];
+  avatar_path: string | null;
   joined_at: string;
 };
 
@@ -62,6 +63,15 @@ async function ProtectedCoachPlayer({
   const player = (rosterRows ?? []).find((item: CoachRosterRow) => item.player_id === playerId) as CoachRosterRow | undefined;
   if (!player) notFound();
 
+  let avatar_url: string | null = null;
+  if (player.avatar_path) {
+    const { data, error: avatarError } = await supabase.storage
+      .from("player-avatars")
+      .createSignedUrl(player.avatar_path, 3600);
+    if (avatarError) throw avatarError;
+    avatar_url = data.signedUrl;
+  }
+
   const events: CalendarEvent[] = (eventRows ?? []).map((event: CalendarEvent) => event);
   const messages: FeedbackMessage[] = (feedbackRows ?? []).map((item: FeedbackMessage) => ({
     ...item,
@@ -75,7 +85,7 @@ async function ProtectedCoachPlayer({
       teamId={teamId}
       teamName={team.team_name}
       teamColor={team.team_color}
-      player={player}
+      player={{ ...player, avatar_url }}
       canSwitchToPlayer={account?.role === "player"}
     >
       <CoachPlayerFeedback

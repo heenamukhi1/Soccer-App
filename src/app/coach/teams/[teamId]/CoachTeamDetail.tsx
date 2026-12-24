@@ -4,6 +4,7 @@ import { Activity, ArrowLeft, ArrowLeftRight, ArrowRight, Clipboard, Palette, Pl
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import Image from "next/image";
 import TeamCalendar, { type CalendarEvent } from "@/components/TeamCalendar";
 import { createClient } from "@/lib/supabase/client";
 import SignOutButton from "@/app/sign-out-button";
@@ -13,6 +14,7 @@ export type CoachRosterPlayer = {
   player_id: string;
   player_name: string;
   positions: string[];
+  avatar_url: string | null;
   joined_at: string;
 };
 
@@ -59,7 +61,7 @@ export default function CoachTeamDetail({
   const [color, setColor] = useState(team.color);
   const [showColors, setShowColors] = useState(false);
   const [savingColor, setSavingColor] = useState(false);
-  const [eventType, setEventType] = useState<"practice" | "game">("practice");
+  const [eventType, setEventType] = useState<"practice" | "game" | "other">("practice");
   const [eventTitle, setEventTitle] = useState("");
   const [eventDateTime, setEventDateTime] = useState(localDateTimeValue);
   const [eventLocation, setEventLocation] = useState("");
@@ -208,19 +210,22 @@ export default function CoachTeamDetail({
       <div className="team-detail-grid">
         <section className="coach-teams-section team-roster-card" aria-labelledby="team-roster-title">
           <div className="coach-section-heading">
-            <div><span className="section-kicker">YOUR SQUAD</span><h2 id="team-roster-title">Players &amp; positions</h2></div>
+            <div><span className="section-kicker">YOUR SQUAD</span><h2 id="team-roster-title">Players</h2></div>
             <span className="coach-player-count">{players.length} {players.length === 1 ? "player" : "players"}</span>
           </div>
           {players.length ? (
             <ul className="team-detail-roster">
               {players.map((player) => (
                 <li key={`${player.player_name}-${player.joined_at}`}>
-                  <span className="roster-avatar" style={{ backgroundColor: color, color: "#24251f" }}>
-                    {player.player_name.slice(0, 1).toUpperCase()}
+                  <span className="roster-avatar" style={{ backgroundColor: color, color: "#24251f" }} aria-hidden="true">
+                    {player.avatar_url ? (
+                      <Image src={player.avatar_url} alt="" width={48} height={48} unoptimized />
+                    ) : (
+                      player.player_name.slice(0, 1).toUpperCase()
+                    )}
                   </span>
                   <Link className="team-roster-player team-roster-player-link" href={`/coach/teams/${team.id}/players/${player.player_id}`}>
                     <strong>{player.player_name}</strong>
-                    <small>{player.positions.length ? player.positions.join(" · ") : "Positions not added yet"}</small>
                   </Link>
                   <ArrowRight className="team-roster-open-icon" size={15} aria-hidden="true" />
                 </li>
@@ -233,14 +238,15 @@ export default function CoachTeamDetail({
 
         <section className="coach-teams-section team-event-form-card" aria-labelledby="add-event-title">
           <div className="coach-section-heading">
-            <div><span className="section-kicker">TEAM CALENDAR</span><h2 id="add-event-title">Add a game or practice</h2></div>
+            <div><span className="section-kicker">TEAM CALENDAR</span><h2 id="add-event-title">Add a team event</h2></div>
           </div>
           <form className="team-event-form" onSubmit={addEvent}>
             <label>
               <span>Event type</span>
-              <select value={eventType} onChange={(event) => setEventType(event.target.value as "practice" | "game")}>
+              <select value={eventType} onChange={(event) => setEventType(event.target.value as "practice" | "game" | "other")}>
                 <option value="practice">Practice</option>
                 <option value="game">Game</option>
+                <option value="other">Other</option>
               </select>
             </label>
             <label>

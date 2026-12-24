@@ -1,9 +1,10 @@
 "use client";
 
-import { Activity, ArrowRight, Save } from "lucide-react";
+import { Activity, ArrowRight, ImagePlus, Save, UserRound } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import PlayerToolsNav from "@/components/PlayerToolsNav";
 import { createClient } from "@/lib/supabase/client";
 import TeamMemberships, { type PlayerTeam } from "./TeamMemberships";
@@ -14,6 +15,8 @@ export type PlayerProfile = {
   positions?: string[] | null;
   preferred_foot: string;
   age: number;
+  avatar_path?: string | null;
+  avatar_url?: string | null;
 };
 
 const PITCH_POSITIONS = [
@@ -55,6 +58,13 @@ export default function ProfileForm({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(profile?.avatar_url ?? "");
+  const avatarObjectUrl = useRef<string | null>(null);
+
+  useEffect(() => () => {
+    if (avatarObjectUrl.current) URL.revokeObjectURL(avatarObjectUrl.current);
+  }, []);
 
   function update(field: keyof PlayerProfile, value: string | number | string[]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -70,6 +80,27 @@ export default function ProfileForm({
           : [...positions, position],
       };
     });
+  }
+
+  function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0] ?? null;
+    setError("");
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("Choose a JPG, PNG, or WebP image.");
+      event.currentTarget.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Choose an image smaller than 5 MB.");
+      event.currentTarget.value = "";
+      return;
+    }
+
+    if (avatarObjectUrl.current) URL.revokeObjectURL(avatarObjectUrl.current);
+    avatarObjectUrl.current = URL.createObjectURL(file);
+    setAvatarPreviewUrl(avatarObjectUrl.current);
+    setAvatarFile(file);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -90,21 +121,48 @@ export default function ProfileForm({
         positions,
         preferred_foot: form.preferred_foot,
         age: Number(form.age),
+        avatar_path: profile?.avatar_path ?? null,
       };
 
       if (!cleaned.name || !cleaned.positions.length || !cleaned.preferred_foot || cleaned.age < 5 || cleaned.age > 100) {
         throw new Error("Complete every box with a valid age.");
       }
 
+      let avatarPath = profile?.avatar_path ?? null;
+      let uploadedAvatarPath: string | null = null;
+      if (avatarFile) {
+        const extension = avatarFile.type === "image/jpeg" ? "jpg" : avatarFile.type === "image/png" ? "png" : "webp";
+        uploadedAvatarPath = `${user.id}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage
+          .from("player-avatars")
+          .upload(uploadedAvatarPath, avatarFile, { contentType: avatarFile.type, upsert: false });
+        if (uploadError) throw uploadError;
+        avatarPath = uploadedAvatarPath;
+      }
+
       const { error: saveError } = await supabase
         .from("player_profiles")
-        .upsert(cleaned, { onConflict: "user_id" });
-      if (saveError) throw saveError;
+        .upsert({ ...cleaned, avatar_path: avatarPath }, { onConflict: "user_id" });
+      if (saveError) {
+        if (uploadedAvatarPath) {
+          const { error: cleanupError } = await supabase.storage.from("player-avatars").remove([uploadedAvatarPath]);
+          if (cleanupError) console.error("[profile] Could not remove an unlinked profile photo", cleanupError);
+        }
+        throw saveError;
+      }
+
+      if (uploadedAvatarPath && profile?.avatar_path) {
+        const { error: cleanupError } = await supabase.storage.from("player-avatars").remove([profile.avatar_path]);
+        if (cleanupError) console.error("[profile] Could not remove the replaced profile photo", cleanupError);
+      }
 
       router.replace("/session-builder");
       router.refresh();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not save your profile.");
+      const message = typeof saveError === "object" && saveError !== null && "message" in saveError && typeof saveError.message === "string"
+        ? saveError.message
+        : "Could not save your profile.";
+      setError(message);
       setSaving(false);
     }
   }
@@ -131,6 +189,29 @@ export default function ProfileForm({
         </div>
 
         <form className="profile-form" onSubmit={handleSubmit}>
+          <div className="profile-photo-field">
+            <div className="profile-photo-preview" aria-hidden="true">
+              {avatarPreviewUrl ? (
+                <Image src={avatarPreviewUrl} alt="" width={80} height={80} unoptimized />
+              ) : (
+                <UserRound size={28} />
+              )}
+            </div>
+            <div className="profile-photo-copy">
+              <label className="profile-photo-label" htmlFor="player-profile-photo">
+                <ImagePlus size={15} aria-hidden="true" />
+                {avatarFile ? "Change photo" : profile?.avatar_path ? "Change profile photo" : "Add profile photo"}
+              </label>
+              <input
+                id="player-profile-photo"
+                className="profile-photo-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarChange}
+              />
+              <p>JPG, PNG, or WebP · Max 5 MB</p>
+            </div>
+          </div>
           <label>
             <span>Full name</span>
             <input value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Your name" required />

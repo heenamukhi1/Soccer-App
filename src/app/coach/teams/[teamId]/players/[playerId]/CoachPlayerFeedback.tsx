@@ -214,7 +214,7 @@ export default function CoachPlayerFeedback({
             <option value="">No event selected</option>
             {events.map((item) => (
               <option key={item.event_id} value={item.event_id}>
-                {item.event_type === "game" ? "Game" : "Practice"} · {item.title} · {new Date(item.starts_at).toLocaleDateString()}
+                {item.event_type === "game" ? "Game" : item.event_type === "other" ? "Other" : "Practice"} · {item.title} · {new Date(item.starts_at).toLocaleDateString()}
               </option>
             ))}
           </select>
