@@ -29,6 +29,24 @@ function getJoinedTeam(value: unknown): JoinedTeamRow | null {
   return { team_id: row.team_id, team_name: row.team_name };
 }
 
+function getJoinErrorMessage(error: unknown) {
+  if (typeof error !== "object" || error === null) {
+    return "Could not join the team. Please try again.";
+  }
+
+  const code = "code" in error && typeof error.code === "string" ? error.code : "";
+  const message = "message" in error && typeof error.message === "string" ? error.message : "";
+
+  if (code === "PGRST202") {
+    return "Team joining is not set up on the server yet. Please ask the app administrator to apply the latest Supabase migrations.";
+  }
+  if (code === "P0002") {
+    return "No team matches that code. Check the code with your coach and try again.";
+  }
+
+  return message || "Could not join the team. Please try again.";
+}
+
 export default function TeamMemberships({ initialTeams }: { initialTeams: PlayerTeam[] }) {
   const [teams, setTeams] = useState(initialTeams);
   const [joinCode, setJoinCode] = useState("");
@@ -58,7 +76,7 @@ export default function TeamMemberships({ initialTeams }: { initialTeams: Player
       setJoinCode("");
       setNotice(`You joined ${joinedTeam.team_name}.`);
     } catch (joinError) {
-      setError(joinError instanceof Error ? joinError.message : "Could not join the team.");
+      setError(getJoinErrorMessage(joinError));
     } finally {
       setJoining(false);
     }

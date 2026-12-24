@@ -28,6 +28,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import PlayerToolsNav from "@/components/PlayerToolsNav";
+import { GettingStartedCard } from "@/components/GettingStartedCard";
+import { getPlayerSetupSteps } from "@/lib/getting-started.mjs";
 import SignOutButton from "../sign-out-button";
 
 type Strength = { name: string; detail: string };
@@ -280,11 +282,15 @@ export default function SessionBuilder({
   profile,
   initialAnalysis,
   initialAnalyses = [],
+  hasTeam = false,
+  hasAnalysis = false,
   canSwitchToCoach = false,
 }: {
   profile: SavedPlayerProfile;
   initialAnalysis?: unknown;
   initialAnalyses?: PreviousAnalysis[];
+  hasTeam?: boolean;
+  hasAnalysis?: boolean;
   canSwitchToCoach?: boolean;
 }) {
   const router = useRouter();
@@ -830,6 +836,13 @@ export default function SessionBuilder({
           <p className="page-description">Turn match feedback into a clear development plan and weekly training sessions.</p>
         </div>
       </section>
+
+      <GettingStartedCard
+        title="Build a strong start"
+        description="Set up your player experience at your own pace."
+        steps={getPlayerSetupSteps({ hasProfile: true, hasTeam, hasAnalysis })}
+        storageKey="nextlevel-player-getting-started"
+      />
 
       {activeView === "session" ? (
       <div className="split-layout" id="session-view" role="tabpanel" aria-labelledby="session-tab">

@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import SignOutButton from "../sign-out-button";
 import TeamCalendar, { type CalendarEvent } from "@/components/TeamCalendar";
+import { GettingStartedCard } from "@/components/GettingStartedCard";
+import { getCoachSetupSteps } from "@/lib/getting-started.mjs";
 import EventVoiceFeedback from "./teams/[teamId]/EventVoiceFeedback";
 
 export type CoachTeam = {
@@ -52,14 +54,25 @@ export default function CoachDashboard({
       <section className="coach-heading coach-dashboard-heading">
         <div>
           <div className="eyebrow"><span className="live-dot" /> COACH DASHBOARD</div>
-          <h1>Build your <span>team.</span></h1>
-          <p>Your teams, rosters, games, and practices in one place.</p>
+          <h1>Your <span>coaching hub.</span></h1>
+          <p>Your teams, rosters, schedules, and player feedback in one place.</p>
         </div>
         <div className="coach-heading-actions">
           <Link className="coach-manage-button" href="/coach/manage"><Settings2 size={15} /> Manage your teams</Link>
           <Link className="coach-add-team-button" href="/coach/create-team"><Plus size={15} /> Create a team</Link>
         </div>
       </section>
+
+      <GettingStartedCard
+        title="Get your team started"
+        description="A few quick steps will get your players connected and your calendar ready."
+        steps={getCoachSetupSteps({
+          teamCount: initialTeams.length,
+          eventCount: initialEvents.length,
+          firstTeamHref: initialTeams[0] ? `/coach/teams/${initialTeams[0].id}` : undefined,
+        })}
+        storageKey="nextlevel-coach-getting-started"
+      />
 
       <section className="coach-teams-section" aria-labelledby="your-teams-heading" id="teams">
         <div className="coach-section-heading">

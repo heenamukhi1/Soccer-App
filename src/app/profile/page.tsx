@@ -22,10 +22,19 @@ async function ProtectedProfile() {
 
   const { data: profile, error: profileError } = await supabase
     .from("player_profiles")
-    .select("name, position, positions, preferred_foot, age")
+    .select("name, position, positions, preferred_foot, age, avatar_path")
     .eq("user_id", user.id)
     .maybeSingle();
   if (profileError) throw profileError;
+
+  let avatarUrl: string | null = null;
+  if (profile?.avatar_path) {
+    const { data, error: avatarError } = await supabase.storage
+      .from("player-avatars")
+      .createSignedUrl(profile.avatar_path, 3600);
+    if (avatarError) throw avatarError;
+    avatarUrl = data.signedUrl;
+  }
 
   const { data: teamRows, error: teamsError } = await supabase.rpc("get_player_teams");
   if (teamsError) throw teamsError;
@@ -34,7 +43,7 @@ async function ProtectedProfile() {
     name: team.team_name,
   }));
 
-  return <ProfileForm profile={profile ?? null} teams={teams} />;
+  return <ProfileForm profile={profile ? { ...profile, avatar_url: avatarUrl } : null} teams={teams} />;
 }
 
 export default function ProfilePage() {

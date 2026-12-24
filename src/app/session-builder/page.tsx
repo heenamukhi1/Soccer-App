@@ -53,11 +53,16 @@ async function ProtectedSessionBuilder() {
     }));
   }
 
+  const { data: teamRows, error: teamsError } = await supabase.rpc("get_player_teams");
+  if (teamsError) throw teamsError;
+
   return (
     <SessionBuilder
       profile={profile}
       initialAnalysis={initialAnalysis}
       initialAnalyses={initialAnalyses}
+      hasTeam={Boolean(teamRows?.length)}
+      hasAnalysis={Boolean(initialAnalysis) || initialAnalyses.length > 0}
       canSwitchToCoach={account?.role === "player"}
     />
   );

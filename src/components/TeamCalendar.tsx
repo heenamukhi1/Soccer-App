@@ -2,13 +2,14 @@
 
 import { ChevronLeft, ChevronRight, Mic, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { DismissibleHint } from "@/components/GettingStartedCard";
 
 export type CalendarEvent = {
   event_id: string;
   team_id: string;
   team_name: string;
   team_color: string;
-  event_type: "practice" | "game";
+  event_type: "practice" | "game" | "other";
   title: string;
   starts_at: string;
   location: string;
@@ -32,6 +33,12 @@ function eventTime(value: string) {
 
 function eventDate(value: string) {
   return dateKey(new Date(value));
+}
+
+function eventTypeLabel(type: CalendarEvent["event_type"]) {
+  if (type === "game") return "Game";
+  if (type === "other") return "Other";
+  return "Practice";
 }
 
 function formatDateTime(value: string) {
@@ -145,7 +152,7 @@ export default function TeamCalendar({
     <section className="team-calendar" aria-label={title}>
       <div className="team-calendar-heading">
         <div>
-          <span className="section-kicker">GAMES &amp; PRACTICES</span>
+          <span className="section-kicker">TEAM EVENTS</span>
           <h2>{title}</h2>
         </div>
         <div className="calendar-month-controls">
@@ -158,6 +165,9 @@ export default function TeamCalendar({
           </button>
         </div>
       </div>
+      <DismissibleHint storageKey="nextlevel-calendar-event-hint">
+        Select an event to view its details, RSVP, or open the available actions.
+      </DismissibleHint>
 
       <div className="team-calendar-grid" role="group" aria-label="Monthly calendar">
         {WEEKDAYS.map((weekday) => <span className="calendar-weekday" key={weekday}>{weekday}</span>)}
@@ -166,27 +176,45 @@ export default function TeamCalendar({
           const dayEvents = eventsByDay.get(key) ?? [];
           const inMonth = day.getMonth() === month.getMonth();
           return (
-            <button
+            <div
               className={`calendar-day${inMonth ? "" : " outside-month"}${selectedDay === key ? " selected-day" : ""}`}
               key={key}
-              type="button"
-              aria-label={`${new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(day)}${dayEvents.length ? `, ${dayEvents.length} events` : ""}`}
-              aria-pressed={selectedDay === key}
-              onClick={() => setSelectedDay(key)}
             >
-              <span className="calendar-day-number">{day.getDate()}</span>
+              <button
+                className="calendar-day-select"
+                type="button"
+                aria-label={`${new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(day)}${dayEvents.length ? `, ${dayEvents.length} events` : ""}`}
+                aria-pressed={selectedDay === key}
+                onClick={() => setSelectedDay(key)}
+              >
+                <span className="calendar-day-number">{day.getDate()}</span>
+              </button>
               <span className="calendar-event-markers">
                 {dayEvents.slice(0, 2).map((event) => (
-                  <span
+                  <button
                     className={`calendar-event-marker ${event.event_type}`}
+                    type="button"
                     key={event.event_id}
+                    aria-label={`Open ${eventTypeLabel(event.event_type)}: ${event.title}`}
                     style={{ backgroundColor: event.team_color }}
                     title={`${event.team_name}: ${event.title}`}
-                  />
+                    onClick={() => {
+                      setSelectedDay(key);
+                      setSelectedEventId(event.event_id);
+                      setRsvpError("");
+                      setEventActionError("");
+                    }}
+                  >
+                    {eventTypeLabel(event.event_type)}
+                  </button>
                 ))}
-                {dayEvents.length > 2 && <span className="calendar-more">+{dayEvents.length - 2}</span>}
+                {dayEvents.length > 2 && (
+                  <button className="calendar-more" type="button" onClick={() => setSelectedDay(key)}>
+                    +{dayEvents.length - 2}
+                  </button>
+                )}
               </span>
-            </button>
+            </div>
           );
         })}
       </div>
@@ -213,7 +241,7 @@ export default function TeamCalendar({
                 <span className="calendar-event-time">{eventTime(event.starts_at)}</span>
                 <span className="calendar-event-details">
                   <strong>{event.title}</strong>
-                  <small>{event.event_type === "game" ? "Game" : "Practice"}{event.location ? ` · ${event.location}` : ""}</small>
+                  <small>{eventTypeLabel(event.event_type)}{event.location ? ` · ${event.location}` : ""}</small>
                 </span>
                 {events.some((item) => item.team_id !== event.team_id) && (
                   <span className="calendar-event-team">{event.team_name}</span>
@@ -224,7 +252,7 @@ export default function TeamCalendar({
             ))}
           </ul>
         ) : (
-          <p className="calendar-no-events">No games or practices scheduled.</p>
+          <p className="calendar-no-events">No events scheduled.</p>
         )}
       </div>
       {selectedEvent && (
@@ -243,7 +271,7 @@ export default function TeamCalendar({
           >
             <button className="calendar-event-close" type="button" onClick={() => setSelectedEventId("")} aria-label="Close event details">×</button>
             <span className={`calendar-detail-type ${selectedEvent.event_type}`} style={{ backgroundColor: selectedEvent.team_color }}>
-              {selectedEvent.event_type === "game" ? "GAME" : "PRACTICE"}
+              {eventTypeLabel(selectedEvent.event_type).toUpperCase()}
             </span>
             <h2 id="calendar-event-title">{selectedEvent.title}</h2>
             {events.some((event) => event.team_id !== selectedEvent.team_id) && (

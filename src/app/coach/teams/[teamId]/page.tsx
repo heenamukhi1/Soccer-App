@@ -17,6 +17,7 @@ type CoachRosterRow = {
   player_id: string;
   player_name: string;
   positions: string[];
+  avatar_path: string | null;
   joined_at: string;
 };
 
@@ -54,11 +55,22 @@ async function ProtectedCoachTeam({
   if (rosterError) throw rosterError;
   if (eventsError) throw eventsError;
 
-  const players: CoachRosterPlayer[] = (rosterRows ?? []).map((player: CoachRosterRow) => ({
-    player_id: player.player_id,
-    player_name: player.player_name,
-    positions: player.positions,
-    joined_at: player.joined_at,
+  const players: CoachRosterPlayer[] = await Promise.all((rosterRows ?? []).map(async (player: CoachRosterRow) => {
+    let avatar_url: string | null = null;
+    if (player.avatar_path) {
+      const { data, error: avatarError } = await supabase.storage
+        .from("player-avatars")
+        .createSignedUrl(player.avatar_path, 3600);
+      if (avatarError) throw avatarError;
+      avatar_url = data.signedUrl;
+    }
+    return {
+      player_id: player.player_id,
+      player_name: player.player_name,
+      positions: player.positions,
+      avatar_url,
+      joined_at: player.joined_at,
+    };
   }));
   const events: CalendarEvent[] = (eventRows ?? []).map((event: CalendarEvent) => event);
 

@@ -30,27 +30,40 @@ setup. Existing accounts are kept as player accounts. Players can join multiple 
 profile settings with a coach's join code. Coaches can create multiple teams and share each
 team's generated code from `/coach`; rosters display player names only.
 
-Apply the Supabase migrations before using role selection and team management. The
-`20261223000000_add_account_roles_and_teams.sql` migration marks existing accounts as
-players and creates the role, team, and membership policies and RPC functions. Apply it
-once through the Supabase SQL Editor. The later
-`20261223150000_add_player_coach_access.sql` migration enables existing player accounts to
-also use the coach dashboard; apply it after the first migration. Players can switch to the
-coach dashboard from edit profile and back to player tools from the coach dashboard.
-Google sign-in itself is unchanged; the role choice appears after OAuth returns to the app
-for accounts that do not yet have a saved role.
-The `20261223203200_fix_team_creation_join_code.sql` migration fixes team creation for
-projects where the earlier migrations have already been applied. Apply it after them.
-The `20261223210600_add_team_hub_and_shared_calendars.sql` migration adds team colors,
-team-specific rosters and shared event calendars. Apply it after the other migrations.
-New coaches can skip team creation and continue to the coach dashboard. Players see calendar
-events only for teams they have joined.
-The `20261223211500_add_team_name_management.sql` migration lets coaches rename their teams
-from `/coach/manage`; apply it after the team hub migration. The dashboard's **Manage your
-teams** button opens that page, where coaches can edit names, copy join codes, and add teams.
-The `20261223214200_add_event_rsvp_and_team_feedback.sql` migration adds event notes, player
-RSVPs, and private text or voice feedback linked to team events. Apply it after the team-name
-migration.
+Apply the SQL migrations in timestamp order before using the features they add. The local
+files are the migration source of truth for this repository:
+
+| Migration | Purpose |
+| --- | --- |
+| `20261101000000_create_player_profiles.sql` | Player profiles and profile access policies. |
+| `20261102000000_add_player_positions.sql` | Multiple player positions. |
+| `20261106000000_add_latest_analysis.sql` | Stores the latest player analysis on the profile. |
+| `20261106000001_create_player_analyses.sql` | Player analysis history. |
+| `20261107000000_create_app_feedback.sql` | In-app feedback submissions. |
+| `20261223000000_add_account_roles_and_teams.sql` | Player/coach roles, teams, memberships, and join/create RPCs. |
+| `20261223150000_add_player_coach_access.sql` | Lets player accounts also enable coach access and create teams. |
+| `20261223203200_fix_team_creation_join_code.sql` | Fixes team creation join-code generation. |
+| `20261223210600_add_team_hub_and_shared_calendars.sql` | Team colors, events, and shared team calendars. |
+| `20261223211500_add_team_name_management.sql` | Coach team renaming. |
+| `20261223214200_add_event_rsvp_and_team_feedback.sql` | Event notes, RSVPs, and private event-linked player feedback. |
+| `20261223221000_show_coach_event_rsvp_names.sql` | Shows RSVP names to the relevant coach. |
+| `20261223223000_add_batch_event_feedback.sql` | Saves coach-reviewed event feedback in a batch. |
+| `20261224165500_fix_team_join_ambiguous_team_id.sql` | Fixes ambiguous team IDs when players join a team. |
+| `20261224170100_add_player_profile_photos.sql` | Private player profile-photo storage and access policies. |
+| `20261224170600_add_other_team_event_type.sql` | Adds the “Other” team event type. |
+
+For a linked Supabase project, use the Supabase CLI to compare local and remote migration
+history: initialize/link the project if needed, then run `supabase migration list --linked`.
+The CLI records migrations it applies in the remote migration history. You can also inspect
+`supabase_migrations.schema_migrations` in the Supabase SQL Editor, where permissions allow.
+Local migration files do not prove that they have been applied remotely. In particular,
+running SQL by pasting it into the SQL Editor may change the schema without recording that
+migration in the CLI history. Compare the actual schema and recorded history before applying
+or repairing any migration; do not blindly rerun a migration on a live database.
+
+Google sign-in itself is unchanged; role selection appears after OAuth for accounts without
+a saved role. Players can switch to coach view from their dashboard. New coaches can skip
+team creation; players can use the training planner without joining a team.
 
 1. Create a Supabase project and copy its project URL and anonymous key.
 2. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `.env.local`.
@@ -68,6 +81,16 @@ migration.
 
 Never commit `.env.local` or share its secrets. Player analysis requires a signed-in player
 account.
+
+## Checks
+
+Run the configured checks before submitting changes:
+
+```bash
+npm run lint
+npm test
+npm run build
+```
 
 Edit the landing page in `src/app/page.tsx` or the session builder in
 `src/app/session-builder/SessionBuilder.tsx`. The page auto-updates as you edit.

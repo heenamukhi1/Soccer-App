@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CalendarEvent } from "@/components/TeamCalendar";
 import type { CoachRosterPlayer } from "./CoachTeamDetail";
 import { createClient } from "@/lib/supabase/client";
+import { DismissibleHint } from "@/components/GettingStartedCard";
 
 type DraftFeedback = {
   playerId: string;
@@ -244,7 +245,7 @@ export default function EventVoiceFeedback({
       <section className="calendar-event-dialog event-feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="event-feedback-title">
         <button className="calendar-event-close" type="button" onClick={onClose} disabled={recording || processing || sending} aria-label="Close event feedback">×</button>
         <span className={`calendar-detail-type ${event.event_type}`} style={{ backgroundColor: event.team_color }}>
-          {event.event_type === "game" ? "GAME FEEDBACK" : "PRACTICE FEEDBACK"}
+          {event.event_type === "game" ? "GAME FEEDBACK" : event.event_type === "other" ? "EVENT FEEDBACK" : "PRACTICE FEEDBACK"}
         </span>
         <h2 id="event-feedback-title">{event.title}</h2>
         <p className="event-feedback-context">{teamName} · {new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.starts_at))}</p>
@@ -254,6 +255,9 @@ export default function EventVoiceFeedback({
             <p className="event-feedback-privacy">
               Google Gemini receives the recording, event details, and this team&apos;s player names to transcribe and organize player-specific drafts. Review and edit every draft before sending. NextLevel does not save the recording; only the feedback you approve is stored.
             </p>
+            <DismissibleHint storageKey="nextlevel-voice-feedback-hint">
+              Mention players by name as you speak. You can review, edit, and reassign every draft before sending.
+            </DismissibleHint>
             {audioPreview && <audio className="event-feedback-audio-preview" controls src={audioPreview}>Audio playback is not supported.</audio>}
             <div className="feedback-composer-actions event-feedback-actions">
               <button className={`feedback-record-button${recording ? " is-recording" : ""}`} type="button" onClick={() => recording ? stopRecording() : void startRecording()} disabled={loadingRoster || !roster.length || processing || sending}>
