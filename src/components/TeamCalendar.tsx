@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Mic, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Film, Mic, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DismissibleHint } from "@/components/GettingStartedCard";
 
@@ -54,12 +54,14 @@ export default function TeamCalendar({
   onRsvp,
   onEventFeedback,
   onDeleteEvent,
+  onShareGameVideo,
 }: {
   events: CalendarEvent[];
   title?: string;
   onRsvp?: (eventId: string, response: "yes" | "no" | null) => Promise<void>;
   onEventFeedback?: (event: CalendarEvent) => void;
   onDeleteEvent?: (event: CalendarEvent) => Promise<boolean>;
+  onShareGameVideo?: (event: CalendarEvent) => void;
 }) {
   const [month, setMonth] = useState(() => {
     const now = new Date();
@@ -287,8 +289,20 @@ export default function TeamCalendar({
                 <p>{selectedEvent.notes}</p>
               </div>
             )}
-            {(onEventFeedback || onDeleteEvent) && (
+            {(onEventFeedback || onDeleteEvent || (onShareGameVideo && selectedEvent.event_type === "game")) && (
               <div className="calendar-event-coach-actions">
+                {onShareGameVideo && selectedEvent.event_type === "game" && (
+                  <button
+                    className="event-feedback-open-button"
+                    type="button"
+                    onClick={() => {
+                      onShareGameVideo(selectedEvent);
+                      setSelectedEventId("");
+                    }}
+                  >
+                    <Film size={15} /> Share game footage
+                  </button>
+                )}
                 {onEventFeedback && (
                   <button
                     className="event-feedback-open-button"

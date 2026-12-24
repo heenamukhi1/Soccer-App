@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import SignInButton from "../sign-in-button";
+import GuestAnalysisTrial from "./GuestAnalysisTrial";
 
 const sampleStrengths = [
   {
@@ -83,8 +84,10 @@ export default function GuestPage() {
       </section>
 
       <p className="guest-notice" role="note">
-        This is a sample preview. Sign in to analyze your own coach feedback and save your progress.
+        This sample shows the format. Try a real analysis with your own coach feedback below—no account is needed.
       </p>
+
+      <GuestAnalysisTrial />
 
       <section className="guest-demo-grid" aria-label="Sample player development plan">
         <article className="guest-card guest-feedback">
@@ -156,7 +159,8 @@ export default function GuestPage() {
       <section className="guest-sign-up">
         <div>
           <span>READY TO MAKE IT YOURS?</span>
-          <h2>Build a plan around your game.</h2>
+          <h2>Want a plan built around your game?</h2>
+          <p>Try up to four real analyses free, then create an account to save your progress.</p>
         </div>
         <SignInButton configured={googleConfigured} />
       </section>

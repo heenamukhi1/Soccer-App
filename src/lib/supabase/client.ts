@@ -1,4 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { AUTH_COOKIE_OPTIONS } from "./auth-cookies";
 
 export function createClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -8,5 +9,5 @@ export function createClient() {
     throw new Error("Supabase is not configured.");
   }
 
-  return createBrowserClient(url, key);
+  return createBrowserClient(url, key, { cookieOptions: AUTH_COOKIE_OPTIONS });
 }
