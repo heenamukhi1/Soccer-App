@@ -9,6 +9,7 @@ import TeamCalendar, { type CalendarEvent } from "@/components/TeamCalendar";
 import { GettingStartedCard } from "@/components/GettingStartedCard";
 import { getCoachSetupSteps } from "@/lib/getting-started.mjs";
 import EventVoiceFeedback from "./teams/[teamId]/EventVoiceFeedback";
+import GameFootageUpload from "./teams/[teamId]/GameFootageUpload";
 
 export type CoachTeam = {
   id: string;
@@ -29,6 +30,7 @@ export default function CoachDashboard({
 }) {
   const router = useRouter();
   const [feedbackEvent, setFeedbackEvent] = useState<CalendarEvent | null>(null);
+  const [footageEvent, setFootageEvent] = useState<CalendarEvent | null>(null);
   const feedbackTeam = initialTeams.find((team) => team.id === feedbackEvent?.team_id);
 
   return (
@@ -108,6 +110,7 @@ export default function CoachDashboard({
         events={initialEvents}
         title="All your teams"
         onEventFeedback={setFeedbackEvent}
+        onShareGameVideo={setFootageEvent}
       />
       {feedbackEvent && feedbackTeam && (
         <EventVoiceFeedback
@@ -116,6 +119,18 @@ export default function CoachDashboard({
           event={feedbackEvent}
           onClose={() => setFeedbackEvent(null)}
           onSent={() => router.refresh()}
+        />
+      )}
+      {footageEvent && initialTeams.some((team) => team.id === footageEvent.team_id) && (
+        <GameFootageUpload
+          teamId={footageEvent.team_id}
+          teamName={footageEvent.team_name}
+          event={footageEvent}
+          onClose={() => setFootageEvent(null)}
+          onShared={() => {
+            setFootageEvent(null);
+            router.refresh();
+          }}
         />
       )}
       <footer className="page-footer"><span>NextLevel <span>COACH STUDIO</span></span><span>BETTER SESSIONS. BETTER PLAYERS.</span></footer>

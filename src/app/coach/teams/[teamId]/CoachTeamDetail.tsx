@@ -9,6 +9,7 @@ import TeamCalendar, { type CalendarEvent } from "@/components/TeamCalendar";
 import { createClient } from "@/lib/supabase/client";
 import SignOutButton from "@/app/sign-out-button";
 import EventVoiceFeedback from "./EventVoiceFeedback";
+import GameFootageUpload from "./GameFootageUpload";
 
 export type CoachRosterPlayer = {
   player_id: string;
@@ -71,6 +72,7 @@ export default function CoachTeamDetail({
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
   const [feedbackEvent, setFeedbackEvent] = useState<CalendarEvent | null>(null);
+  const [footageEvent, setFootageEvent] = useState<CalendarEvent | null>(null);
 
   async function copyJoinCode() {
     setError("");
@@ -136,6 +138,19 @@ export default function CoachTeamDetail({
   async function deleteEvent(event: CalendarEvent) {
     try {
       const supabase = createClient();
+      const { data: videos, error: videosError } = await supabase.rpc("get_coach_team_game_videos", {
+        p_team_id: team.id,
+      });
+      if (videosError) throw videosError;
+      const video = (videos ?? []).find((item: { event_id: string }) => item.event_id === event.event_id);
+      if (video && typeof video.video_id === "string" && typeof video.video_path === "string") {
+        const { error: removeError } = await supabase.storage.from("team-game-footage").remove([video.video_path]);
+        if (removeError) throw removeError;
+        const { error: detachError } = await supabase.rpc("delete_team_game_video", {
+          p_video_id: video.video_id,
+        });
+        if (detachError) throw detachError;
+      }
       const { error: deleteError } = await supabase.rpc("delete_team_event", {
         p_event_id: event.event_id,
       });
@@ -277,6 +292,7 @@ export default function CoachTeamDetail({
         title={`${team.name} calendar`}
         onEventFeedback={setFeedbackEvent}
         onDeleteEvent={deleteEvent}
+        onShareGameVideo={setFootageEvent}
       />
       {feedbackEvent && (
         <EventVoiceFeedback
@@ -285,6 +301,18 @@ export default function CoachTeamDetail({
           event={feedbackEvent}
           onClose={() => setFeedbackEvent(null)}
           onSent={() => router.refresh()}
+        />
+      )}
+      {footageEvent && (
+        <GameFootageUpload
+          teamId={team.id}
+          teamName={team.name}
+          event={footageEvent}
+          onClose={() => setFootageEvent(null)}
+          onShared={() => {
+            setFootageEvent(null);
+            router.refresh();
+          }}
         />
       )}
 

@@ -1,8 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { AUTH_COOKIE_OPTIONS } from "@/lib/supabase/auth-cookies";
 
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next({ request });
+  function preserveAuthCookies(destination: NextResponse) {
+    for (const cookie of response.headers.getSetCookie()) {
+      destination.headers.append("set-cookie", cookie);
+    }
+    return destination;
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -11,6 +19,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: AUTH_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return request.cookies.getAll();
@@ -39,7 +48,7 @@ export async function proxy(request: NextRequest) {
   ];
 
   if (!user && protectedRoutes.some((route) => pathname.startsWith(route))) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return preserveAuthCookies(NextResponse.redirect(new URL("/", request.url)));
   }
 
   if (!user) return response;
@@ -68,30 +77,30 @@ export async function proxy(request: NextRequest) {
 
   if (roleError) {
     console.error("[proxy] Could not load account role", roleError);
-    return NextResponse.json({ error: "Could not load your account role." }, { status: 500 });
+    return preserveAuthCookies(NextResponse.json({ error: "Could not load your account role." }, { status: 500 }));
   }
 
   const role = account?.role;
   const canCoach = role === "coach" || account?.coach_enabled === true;
   if (role !== "coach" && role !== "player") {
     if (pathname === "/account-type") return response;
-    return NextResponse.redirect(new URL("/account-type", request.url));
+    return preserveAuthCookies(NextResponse.redirect(new URL("/account-type", request.url)));
   }
 
   if (pathname === "/account-type") {
-    return NextResponse.redirect(new URL(role === "coach" ? "/coach" : "/session-builder", request.url));
+    return preserveAuthCookies(NextResponse.redirect(new URL(role === "coach" ? "/coach" : "/session-builder", request.url)));
   }
 
   if (role === "coach" && playerRoutes.some((route) => pathname.startsWith(route))) {
-    return NextResponse.redirect(new URL("/coach", request.url));
+    return preserveAuthCookies(NextResponse.redirect(new URL("/coach", request.url)));
   }
 
   if (pathname.startsWith("/coach") && !canCoach) {
-    return NextResponse.redirect(new URL("/session-builder", request.url));
+    return preserveAuthCookies(NextResponse.redirect(new URL("/session-builder", request.url)));
   }
 
   if (role === "coach" && pathname === "/") {
-    return NextResponse.redirect(new URL("/coach", request.url));
+    return preserveAuthCookies(NextResponse.redirect(new URL("/coach", request.url)));
   }
 
   if (role === "player" && pathname === "/") {
@@ -102,11 +111,11 @@ export async function proxy(request: NextRequest) {
       .maybeSingle();
     if (profileError) {
       console.error("[proxy] Could not load player profile", profileError);
-      return NextResponse.json({ error: "Could not load your player profile." }, { status: 500 });
+      return preserveAuthCookies(NextResponse.json({ error: "Could not load your player profile." }, { status: 500 }));
     }
 
-    return NextResponse.redirect(
-      new URL(profile ? "/welcome-back" : "/profile", request.url),
+    return preserveAuthCookies(
+      NextResponse.redirect(new URL(profile ? "/welcome-back" : "/profile", request.url)),
     );
   }
 

@@ -205,7 +205,15 @@ export default function CoachPlayerFeedback({
         <span className="feedback-team-chip">{teamName}</span>
       </div>
 
-      <FeedbackTimeline messages={messages} emptyMessage={`Your feedback conversation with ${playerName} starts here.`} coachName="You" />
+      <FeedbackTimeline
+        messages={messages}
+        emptyMessage={`Your feedback conversation with ${playerName} starts here.`}
+        coachName="You"
+        notesPlayerId={playerId}
+        canAddGameNotes={false}
+        canManageGameVideos
+        onVideoRemoved={(videoId) => setMessages((current) => current.filter((item) => item.video_id !== videoId))}
+      />
 
       <form className="feedback-composer" onSubmit={sendFeedback}>
         <label className="feedback-event-select">

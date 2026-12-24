@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import GameVideoFeedback from "@/components/GameVideoFeedback";
 import { createClient } from "@/lib/supabase/client";
 
 export type FeedbackMessage = {
@@ -15,6 +16,9 @@ export type FeedbackMessage = {
   team_name?: string;
   team_color?: string;
   coach_name?: string;
+  video_id?: string | null;
+  video_path?: string | null;
+  video_file_name?: string | null;
 };
 
 function formatTimestamp(value: string) {
@@ -62,10 +66,18 @@ export default function FeedbackTimeline({
   messages,
   emptyMessage,
   coachName,
+  notesPlayerId,
+  canAddGameNotes = true,
+  canManageGameVideos = false,
+  onVideoRemoved,
 }: {
   messages: FeedbackMessage[];
   emptyMessage: string;
   coachName?: string;
+  notesPlayerId?: string;
+  canAddGameNotes?: boolean;
+  canManageGameVideos?: boolean;
+  onVideoRemoved?: (videoId: string) => void;
 }) {
   if (!messages.length) {
     return <div className="feedback-empty-state">{emptyMessage}</div>;
@@ -95,8 +107,21 @@ export default function FeedbackTimeline({
                 {message.event_starts_at ? ` · ${formatTimestamp(message.event_starts_at)}` : ""}
               </span>
             )}
-            {message.message && <p>{message.message}</p>}
+            {message.message && !message.video_id && <p>{message.message}</p>}
             {message.audio_path && <VoiceNote path={message.audio_path} />}
+            {message.video_id && message.video_path && (
+              <GameVideoFeedback
+                videoId={message.video_id}
+                videoPath={message.video_path}
+                fileName={message.video_file_name ?? "Shared game footage"}
+                eventTitle={message.event_title}
+                notesPlayerId={notesPlayerId}
+                canAddNotes={canAddGameNotes}
+                canManage={canManageGameVideos}
+                showTour={canAddGameNotes && messages.find((item) => item.video_id)?.video_id === message.video_id}
+                onVideoRemoved={(videoId) => onVideoRemoved?.(videoId)}
+              />
+            )}
           </article>
         </li>
       ))}

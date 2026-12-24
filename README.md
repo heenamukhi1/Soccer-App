@@ -51,6 +51,20 @@ files are the migration source of truth for this repository:
 | `20261224165500_fix_team_join_ambiguous_team_id.sql` | Fixes ambiguous team IDs when players join a team. |
 | `20261224170100_add_player_profile_photos.sql` | Private player profile-photo storage and access policies. |
 | `20261224170600_add_other_team_event_type.sql` | Adds the “Other” team event type. |
+| `20261224193000_add_game_footage_feedback.sql` | Private game footage, timestamped player notes, and feedback-timeline integration. |
+
+The guest preview supports four written-feedback analyses per browser using a signed,
+HTTP-only cookie. Clearing browser cookies resets that browser's count; this is a
+low-friction trial limit, not an account-level identity or abuse-prevention system.
+Set `GUEST_QUOTA_SECRET` to a stable, high-entropy server-only value in production; if it
+is omitted, the server uses the Gemini API key to sign the quota cookie.
+
+Coaches can share one MP4 or MOV (up to 250 MB) on a game event. The private video stays
+available to team members until the coach removes it. Players can add timestamped notes
+and explicitly opt individual notes into an analysis for 14 days. Video Q&A sends only
+sampled frames from about ten seconds before and after the selected moment, along with
+the question, to Google Gemini; it does not send the full video. The player can also
+choose whether recent opted-in notes are included in an analysis.
 
 For a linked Supabase project, use the Supabase CLI to compare local and remote migration
 history: initialize/link the project if needed, then run `supabase migration list --linked`.
@@ -80,7 +94,9 @@ team creation; players can use the training planner without joining a team.
 `GOOGLE_API_KEY` is only for Gemini analysis; it is not a Google sign-in credential.
 
 Never commit `.env.local` or share its secrets. Player analysis requires a signed-in player
-account.
+account. Sign-in uses a persistent, secure cookie that lasts for 30 days and refreshes as
+you use the app. Signing out ends the session immediately; Supabase Auth project-level
+session limits can also require sign-in sooner.
 
 ## Checks
 

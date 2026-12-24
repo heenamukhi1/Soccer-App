@@ -43,6 +43,16 @@ type AnalysisResult = {
   weaknesses: AnalysisInsight[];
   drills: string[];
   schedule: AnalysisScheduleItem[];
+  videoNotesUsed?: number;
+  videoNotesMarkingFailed?: boolean;
+};
+type RecentGameNote = {
+  note_id: string;
+  timestamp_seconds: number;
+  note: string;
+  event_title: string;
+  event_starts_at: string;
+  created_at: string;
 };
 type AnalysisScheduleItem = {
   day: string;
@@ -348,6 +358,12 @@ export default function SessionBuilder({
   const [storageError, setStorageError] = useState("");
   const [feedback, setFeedback] = useState("");
   const [playerAssessment, setPlayerAssessment] = useState("");
+  const [recentGameNotes, setRecentGameNotes] = useState<RecentGameNote[]>([]);
+  const [recentGameNotesLoading, setRecentGameNotesLoading] = useState(true);
+  const [recentGameNotesError, setRecentGameNotesError] = useState("");
+  const [includeRecentGameNotes, setIncludeRecentGameNotes] = useState(false);
+  const [videoNotesUsed, setVideoNotesUsed] = useState(0);
+  const [videoNotesMarkingFailed, setVideoNotesMarkingFailed] = useState(false);
   const restoredAnalysis = isAnalysisResult(initialAnalysis) ? initialAnalysis : null;
   const [score, setScore] = useState(restoredAnalysis?.rating ?? 8.4);
   const [confidence, setConfidence] = useState(91);
@@ -381,6 +397,40 @@ export default function SessionBuilder({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dashboardRef = useRef<HTMLElement>(null);
   const [previousAnalyses, setPreviousAnalyses] = useState<PreviousAnalysis[]>(initialAnalyses);
+
+  useEffect(() => {
+    let active = true;
+    async function loadRecentGameNotes() {
+      try {
+        const { data, error } = await createClient().rpc("get_player_recent_game_video_notes");
+        if (!active) return;
+        if (error) {
+          console.error("[session-builder] Could not load recent game notes", error);
+          setRecentGameNotesError("Recent game notes could not be loaded. You can still run an analysis without them.");
+          return;
+        }
+        const notes = (data ?? []).filter((item: unknown): item is RecentGameNote =>
+          typeof item === "object" &&
+          item !== null &&
+          "note_id" in item && typeof item.note_id === "string" &&
+          "timestamp_seconds" in item && typeof item.timestamp_seconds === "number" &&
+          "note" in item && typeof item.note === "string" &&
+          "event_title" in item && typeof item.event_title === "string" &&
+          "event_starts_at" in item && typeof item.event_starts_at === "string" &&
+          "created_at" in item && typeof item.created_at === "string",
+        );
+        setRecentGameNotes(notes);
+      } catch (error) {
+        if (!active) return;
+        console.error("[session-builder] Could not load recent game notes", error);
+        setRecentGameNotesError("Recent game notes could not be loaded. You can still run an analysis without them.");
+      } finally {
+        if (active) setRecentGameNotesLoading(false);
+      }
+    }
+    void loadRecentGameNotes();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (restoredAnalysis) return;
@@ -558,6 +608,8 @@ export default function SessionBuilder({
     event.preventDefault();
     setIsAnalyzing(true);
     setAnalysisError("");
+    setVideoNotesUsed(0);
+    setVideoNotesMarkingFailed(false);
     const requestId = crypto.randomUUID();
     const startedAt = performance.now();
 
@@ -570,8 +622,8 @@ export default function SessionBuilder({
       files: attachedFiles.map((f) => ({ name: f.name, mime: f.mimeType })),
     });
 
-    if (!feedback.trim() && attachedFiles.length === 0) {
-      setAnalysisError("Please provide coach's feedback notes, an uploaded PDF, or screenshots/images.");
+    if (!feedback.trim() && attachedFiles.length === 0 && !(includeRecentGameNotes && recentGameNotes.length > 0)) {
+      setAnalysisError("Please provide coach feedback, an uploaded report/image, or include an opted-in recent game note.");
       setIsAnalyzing(false);
       return;
     }
@@ -601,6 +653,7 @@ export default function SessionBuilder({
           playerProfile: profileText,
           matchNotes: feedback,
           playerAssessment,
+          includeRecentGameNotes,
           trainingAvailability,
           trainingEquipment,
           files: attachedFiles.map((file) => ({
@@ -653,6 +706,8 @@ export default function SessionBuilder({
       });
 
       setPlayerName(profile.name);
+      setVideoNotesUsed(typeof data.videoNotesUsed === "number" ? data.videoNotesUsed : 0);
+      setVideoNotesMarkingFailed(data.videoNotesMarkingFailed === true);
       setPlayerMeta(positionText ? `${positionText} / U${profile.age}` : `U${profile.age}`);
       setScore(data.rating);
       setStrengths(
@@ -976,7 +1031,7 @@ export default function SessionBuilder({
                 value={feedback}
                 onChange={(event) => setFeedback(event.target.value)}
                 onPaste={handlePaste}
-                required={attachedFiles.length === 0}
+                required={attachedFiles.length === 0 && !(includeRecentGameNotes && recentGameNotes.length > 0)}
               />
               {attachedFiles.length > 0 && (
                 <span className="field-hint">
@@ -999,6 +1054,33 @@ export default function SessionBuilder({
               />
               <span className="field-hint">YOUR PERSPECTIVE ON STRENGTHS, CHALLENGES &amp; MATCH EXPERIENCES</span>
             </div>
+
+            {recentGameNotesLoading && <p className="game-note-loading" role="status">Checking for recent game-footage notes…</p>}
+            {recentGameNotesError && <p className="analysis-error" role="alert">{recentGameNotesError}</p>}
+            {!recentGameNotesLoading && recentGameNotes.length > 0 && (
+              <fieldset className="analysis-game-notes">
+                <legend>Recent game-footage notes</legend>
+                <label className="analysis-game-notes-toggle">
+                  <input
+                    type="checkbox"
+                    checked={includeRecentGameNotes}
+                    onChange={(event) => setIncludeRecentGameNotes(event.target.checked)}
+                  />
+                  <span>Include my opted-in notes in this analysis</span>
+                </label>
+                <p>Only notes you opted in to, created within the last 14 days and not already used will be sent. Your video is not sent.</p>
+                {includeRecentGameNotes && (
+                  <ul>
+                    {recentGameNotes.map((note) => (
+                      <li key={note.note_id}>
+                        <span>{note.event_title} · {Math.floor(note.timestamp_seconds / 60)}:{String(Math.floor(note.timestamp_seconds % 60)).padStart(2, "0")}</span>
+                        <p>{note.note}</p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </fieldset>
+            )}
 
             <div className="form-bottom">
               <p className="privacy-note"><ShieldCheck size={15} aria-hidden="true" /> NOTES SHARED WITH GEMINI FOR ANALYSIS</p>
@@ -1031,6 +1113,12 @@ export default function SessionBuilder({
                 )}
               </p>
             </div>
+            {videoNotesUsed > 0 && (
+              <p className="analysis-video-notes-used" role="status">
+                This plan included {videoNotesUsed} recent game {videoNotesUsed === 1 ? "note" : "notes"} you opted in to share.
+                {videoNotesMarkingFailed && " The notes could not be marked as used, so they may appear in your next analysis too."}
+              </p>
+            )}
             {hasAnalyzed && (
               <button className="icon-button" type="button" aria-label="Analysis updated just now" title="Updated just now">
                 <Clock3 size={16} aria-hidden="true" />
