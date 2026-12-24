@@ -199,7 +199,7 @@ export default function CoachTeamDetail({
         </div>
       </section>
 
-      <section className="team-detail-code" aria-label="Team join code">
+      <section className="team-detail-code" id="team-detail-code" aria-label="Team join code">
         <div><span>SHARE THIS CODE WITH PLAYERS</span><strong>{team.joinCode.match(/.{1,4}/g)?.join("-") ?? team.joinCode}</strong></div>
         <button type="button" onClick={() => void copyJoinCode()}><Clipboard size={15} />{copied ? "Copied" : "Copy code"}</button>
       </section>

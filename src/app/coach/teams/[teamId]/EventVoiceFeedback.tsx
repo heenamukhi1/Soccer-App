@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CalendarEvent } from "@/components/TeamCalendar";
 import type { CoachRosterPlayer } from "./CoachTeamDetail";
 import { createClient } from "@/lib/supabase/client";
+import { DismissibleHint } from "@/components/GettingStartedCard";
 
 type DraftFeedback = {
   playerId: string;
@@ -254,6 +255,9 @@ export default function EventVoiceFeedback({
             <p className="event-feedback-privacy">
               Google Gemini receives the recording, event details, and this team&apos;s player names to transcribe and organize player-specific drafts. Review and edit every draft before sending. NextLevel does not save the recording; only the feedback you approve is stored.
             </p>
+            <DismissibleHint storageKey="nextlevel-voice-feedback-hint">
+              Mention players by name as you speak. You can review, edit, and reassign every draft before sending.
+            </DismissibleHint>
             {audioPreview && <audio className="event-feedback-audio-preview" controls src={audioPreview}>Audio playback is not supported.</audio>}
             <div className="feedback-composer-actions event-feedback-actions">
               <button className={`feedback-record-button${recording ? " is-recording" : ""}`} type="button" onClick={() => recording ? stopRecording() : void startRecording()} disabled={loadingRoster || !roster.length || processing || sending}>

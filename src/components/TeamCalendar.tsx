@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Mic, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { DismissibleHint } from "@/components/GettingStartedCard";
 
 export type CalendarEvent = {
   event_id: string;
@@ -164,6 +165,9 @@ export default function TeamCalendar({
           </button>
         </div>
       </div>
+      <DismissibleHint storageKey="nextlevel-calendar-event-hint">
+        Select an event to view its details, RSVP, or open the available actions.
+      </DismissibleHint>
 
       <div className="team-calendar-grid" role="group" aria-label="Monthly calendar">
         {WEEKDAYS.map((weekday) => <span className="calendar-weekday" key={weekday}>{weekday}</span>)}

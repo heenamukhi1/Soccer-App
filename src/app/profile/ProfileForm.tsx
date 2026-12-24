@@ -1,12 +1,13 @@
 "use client";
 
-import { Activity, ArrowRight, ImagePlus, Save, UserRound } from "lucide-react";
+import { Activity, ArrowRight, ImagePlus, RotateCcw, Save, Trash2, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import PlayerToolsNav from "@/components/PlayerToolsNav";
 import { createClient } from "@/lib/supabase/client";
+import { validatePlayerPhoto } from "@/lib/getting-started.mjs";
 import TeamMemberships, { type PlayerTeam } from "./TeamMemberships";
 
 export type PlayerProfile = {
@@ -58,8 +59,10 @@ export default function ProfileForm({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(profile?.avatar_url ?? "");
+  const [removeAvatar, setRemoveAvatar] = useState(false);
   const avatarObjectUrl = useRef<string | null>(null);
 
   useEffect(() => () => {
@@ -85,14 +88,11 @@ export default function ProfileForm({
   function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0] ?? null;
     setError("");
+    setNotice("");
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Choose a JPG, PNG, or WebP image.");
-      event.currentTarget.value = "";
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Choose an image smaller than 5 MB.");
+    const validationError = validatePlayerPhoto(file.type, file.size);
+    if (validationError) {
+      setError(validationError);
       event.currentTarget.value = "";
       return;
     }
@@ -101,12 +101,34 @@ export default function ProfileForm({
     avatarObjectUrl.current = URL.createObjectURL(file);
     setAvatarPreviewUrl(avatarObjectUrl.current);
     setAvatarFile(file);
+    setRemoveAvatar(false);
+  }
+
+  function togglePhotoRemoval() {
+    setError("");
+    setNotice("");
+    if (removeAvatar) {
+      setRemoveAvatar(false);
+      setAvatarPreviewUrl(profile?.avatar_url ?? "");
+      return;
+    }
+    if (avatarFile) {
+      if (avatarObjectUrl.current) URL.revokeObjectURL(avatarObjectUrl.current);
+      avatarObjectUrl.current = null;
+      setAvatarFile(null);
+      setAvatarPreviewUrl(profile?.avatar_url ?? "");
+      return;
+    }
+    if (!window.confirm("Remove your profile photo when you save these changes?")) return;
+    setRemoveAvatar(true);
+    setAvatarPreviewUrl("");
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     setError("");
+    setNotice("");
 
     try {
       const supabase = createClient();
@@ -128,7 +150,8 @@ export default function ProfileForm({
         throw new Error("Complete every box with a valid age.");
       }
 
-      let avatarPath = profile?.avatar_path ?? null;
+      const previousAvatarPath = profile?.avatar_path ?? null;
+      let avatarPath = removeAvatar ? null : previousAvatarPath;
       let uploadedAvatarPath: string | null = null;
       if (avatarFile) {
         const extension = avatarFile.type === "image/jpeg" ? "jpg" : avatarFile.type === "image/png" ? "png" : "webp";
@@ -151,9 +174,20 @@ export default function ProfileForm({
         throw saveError;
       }
 
-      if (uploadedAvatarPath && profile?.avatar_path) {
-        const { error: cleanupError } = await supabase.storage.from("player-avatars").remove([profile.avatar_path]);
-        if (cleanupError) console.error("[profile] Could not remove the replaced profile photo", cleanupError);
+      let cleanupWarning = "";
+      if (previousAvatarPath && previousAvatarPath !== avatarPath) {
+        const { error: cleanupError } = await supabase.storage.from("player-avatars").remove([previousAvatarPath]);
+        if (cleanupError) {
+          console.error("[profile] Could not remove the previous profile photo", cleanupError);
+          cleanupWarning = "Your profile was saved, but the previous photo could not be deleted. It is no longer shown.";
+        }
+      }
+
+      if (cleanupWarning) {
+        setNotice(cleanupWarning);
+        setSaving(false);
+        router.refresh();
+        return;
       }
 
       router.replace("/session-builder");
@@ -210,8 +244,18 @@ export default function ProfileForm({
                 onChange={handleAvatarChange}
               />
               <p>JPG, PNG, or WebP · Max 5 MB</p>
+              {(avatarFile || profile?.avatar_path) && (
+                <button className="profile-photo-remove" type="button" onClick={togglePhotoRemoval} disabled={saving}>
+                  {removeAvatar
+                    ? <><RotateCcw size={13} /> Undo removal</>
+                    : avatarFile
+                      ? <><RotateCcw size={13} /> Discard selected photo</>
+                      : <><Trash2 size={13} /> Remove photo</>}
+                </button>
+              )}
             </div>
           </div>
+          {notice && <p className="profile-notice" role="status">{notice}</p>}
           <label>
             <span>Full name</span>
             <input value={form.name} onChange={(event) => update("name", event.target.value)} placeholder="Your name" required />
