@@ -1,9 +1,9 @@
 import { Activity, ArrowLeftRight, MessageSquareText } from "lucide-react";
 import Link from "next/link";
+import PlayerToolsNav from "@/components/PlayerToolsNav";
 import type { FeedbackMessage } from "@/components/FeedbackTimeline";
 import FeedbackTimeline from "@/components/FeedbackTimeline";
 import SignOutButton from "@/app/sign-out-button";
-import ProfileSectionTabs from "../ProfileSectionTabs";
 
 export default function PlayerFeedback({
   messages,
@@ -26,7 +26,7 @@ export default function PlayerFeedback({
           <SignOutButton />
         </div>
       </header>
-      <ProfileSectionTabs active="feedback" />
+      <PlayerToolsNav activeTool="feedback" />
       <section className="player-calendar-heading">
         <div className="eyebrow"><span className="live-dot" /> COACH CONVERSATIONS</div>
         <h1>Your <span>feedback.</span></h1>

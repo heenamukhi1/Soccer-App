@@ -3,10 +3,10 @@
 import {
   Activity,
   ArrowDownRight,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
-  CalendarDays,
   ChevronDown,
   Clock3,
   Dumbbell,
@@ -25,8 +25,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import PlayerToolsNav from "@/components/PlayerToolsNav";
 import SignOutButton from "../sign-out-button";
 
 type Strength = { name: string; detail: string };
@@ -279,12 +280,17 @@ export default function SessionBuilder({
   profile,
   initialAnalysis,
   initialAnalyses = [],
+  canSwitchToCoach = false,
 }: {
   profile: SavedPlayerProfile;
   initialAnalysis?: unknown;
   initialAnalyses?: PreviousAnalysis[];
+  canSwitchToCoach?: boolean;
 }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const [switchingToCoach, setSwitchingToCoach] = useState(false);
+  const [coachSwitchError, setCoachSwitchError] = useState("");
   const selectedPositions = profile.positions?.length
     ? profile.positions
     : typeof profile.position === "string" && profile.position.trim()
@@ -292,6 +298,20 @@ export default function SessionBuilder({
       : [];
   const positionText = selectedPositions.join(" · ");
   const profileText = `${profile.name}\nAge: ${profile.age}\nPositions: ${positionText || "Not set"}\nPreferred foot: ${profile.preferred_foot}`;
+  async function switchToCoach() {
+    setSwitchingToCoach(true);
+    setCoachSwitchError("");
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.rpc("enable_coach_access");
+      if (error) throw error;
+      router.replace("/coach");
+      router.refresh();
+    } catch (error) {
+      setCoachSwitchError(error instanceof Error ? error.message : "Could not enable coach access.");
+      setSwitchingToCoach(false);
+    }
+  }
   const [activeView, setActiveView] = useState<"session" | "library">(
     searchParams.get("view") === "library" ? "library" : "session",
   );
@@ -782,34 +802,32 @@ export default function SessionBuilder({
           <span className="brand-tagline">PERFORMANCE STUDIO</span>
         </a>
         <div className="topbar-right">
-          <span className="season-label">PLAYER DEVELOPMENT <span>·</span> 2026 / 27</span>
-          <Link className="edit-profile-button" href="/profile">Edit profile</Link>
-          <button
-            className="side-nav-button"
-            type="button"
-            onClick={() => setActiveView("library")}
-          >
-            <Library size={14} aria-hidden="true" />
-            Library
-            <span className="side-nav-count">{savedDrills.length}</span>
-          </button>
-          <Link className="side-nav-button" href="/training-schedule">
-            <CalendarDays size={14} aria-hidden="true" />
-            Training Schedule
-          </Link>
-          <Link className="side-nav-button" href="/progress">
-            <TrendingUp size={14} aria-hidden="true" />
-            Progress
-          </Link>
+          {canSwitchToCoach && (
+            <button
+              className="coach-switch-button"
+              type="button"
+              disabled={switchingToCoach}
+              onClick={() => void switchToCoach()}
+            >
+              <ArrowLeftRight size={15} aria-hidden="true" />
+              {switchingToCoach ? "Switching..." : "Switch to coach profile"}
+            </button>
+          )}
           <SignOutButton />
         </div>
       </header>
+      <PlayerToolsNav
+        activeTool={activeView}
+        savedDrillCount={savedDrills.length}
+        onViewChange={setActiveView}
+      />
+      {coachSwitchError && <p className="profile-error" role="alert">{coachSwitchError}</p>}
 
       <section className="page-heading" id="home">
         <div>
           <div className="eyebrow"><span className="live-dot" /> YOUR NEXT EDGE STARTS HERE</div>
           <h1>Make every session <span>count.</span></h1>
-          <p className="page-description">Turn the coach&apos;s eye into a clearer plan for the pitch.</p>
+          <p className="page-description">Turn match feedback into a clear development plan and weekly training sessions.</p>
         </div>
       </section>
 

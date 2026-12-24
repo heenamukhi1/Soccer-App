@@ -1,9 +1,11 @@
+"use client";
+
 import { Activity, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { CalendarEvent } from "@/components/TeamCalendar";
 import TeamCalendar from "@/components/TeamCalendar";
-import ProfileSectionTabs from "../ProfileSectionTabs";
+import PlayerToolsNav from "@/components/PlayerToolsNav";
 import SignOutButton from "@/app/sign-out-button";
 
 export default function PlayerCalendar({
@@ -36,7 +38,7 @@ export default function PlayerCalendar({
           <SignOutButton />
         </div>
       </header>
-      <ProfileSectionTabs active="calendar" />
+      <PlayerToolsNav activeTool="calendar" />
       <section className="player-calendar-heading">
         <div className="eyebrow"><span className="live-dot" /> YOUR TEAM SCHEDULE</div>
         <h1>Your <span>calendar.</span></h1>

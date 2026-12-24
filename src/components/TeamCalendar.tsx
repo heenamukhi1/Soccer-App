@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mic, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 export type CalendarEvent = {
@@ -16,6 +16,8 @@ export type CalendarEvent = {
   rsvp_status?: "yes" | "no" | null;
   yes_count?: number;
   no_count?: number;
+  yes_players?: string[] | null;
+  no_players?: string[] | null;
 };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -43,10 +45,14 @@ export default function TeamCalendar({
   events,
   title = "Calendar",
   onRsvp,
+  onEventFeedback,
+  onDeleteEvent,
 }: {
   events: CalendarEvent[];
   title?: string;
   onRsvp?: (eventId: string, response: "yes" | "no" | null) => Promise<void>;
+  onEventFeedback?: (event: CalendarEvent) => void;
+  onDeleteEvent?: (event: CalendarEvent) => Promise<boolean>;
 }) {
   const [month, setMonth] = useState(() => {
     const now = new Date();
@@ -57,6 +63,8 @@ export default function TeamCalendar({
   const [rsvpOverrides, setRsvpOverrides] = useState<Record<string, "yes" | "no" | null>>({});
   const [savingRsvpId, setSavingRsvpId] = useState("");
   const [rsvpError, setRsvpError] = useState("");
+  const [eventActionError, setEventActionError] = useState("");
+  const [deletingEventId, setDeletingEventId] = useState("");
 
   const calendarDays = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
@@ -104,6 +112,20 @@ export default function TeamCalendar({
       setRsvpError(error instanceof Error ? error.message : "Could not save your RSVP.");
     } finally {
       setSavingRsvpId("");
+    }
+  }
+
+  async function deleteEvent(event: CalendarEvent) {
+    if (!onDeleteEvent || !window.confirm(`Remove “${event.title}” from this team calendar?`)) return;
+    setDeletingEventId(event.event_id);
+    setEventActionError("");
+    try {
+      const deleted = await onDeleteEvent(event);
+      if (deleted) setSelectedEventId("");
+    } catch (error) {
+      setEventActionError(error instanceof Error ? error.message : "Could not remove this event.");
+    } finally {
+      setDeletingEventId("");
     }
   }
 
@@ -183,6 +205,7 @@ export default function TeamCalendar({
                   onClick={() => {
                     setSelectedEventId(event.event_id);
                     setRsvpError("");
+                    setEventActionError("");
                   }}
                   aria-label={`View details for ${event.title}`}
                 >
@@ -236,6 +259,32 @@ export default function TeamCalendar({
                 <p>{selectedEvent.notes}</p>
               </div>
             )}
+            {(onEventFeedback || onDeleteEvent) && (
+              <div className="calendar-event-coach-actions">
+                {onEventFeedback && (
+                  <button
+                    className="event-feedback-open-button"
+                    type="button"
+                    onClick={() => {
+                      onEventFeedback(selectedEvent);
+                      setSelectedEventId("");
+                    }}
+                  >
+                    <Mic size={15} /> Give feedback
+                  </button>
+                )}
+                {onDeleteEvent && (
+                  <button
+                    className="event-delete-button"
+                    type="button"
+                    onClick={() => void deleteEvent(selectedEvent)}
+                    disabled={deletingEventId === selectedEvent.event_id}
+                  >
+                    <Trash2 size={14} /> {deletingEventId === selectedEvent.event_id ? "Removing…" : "Remove event"}
+                  </button>
+                )}
+              </div>
+            )}
             {onRsvp ? (
               <div className="event-rsvp">
                 <div className="event-rsvp-heading">
@@ -275,6 +324,27 @@ export default function TeamCalendar({
                   </button>
                 )}
               </div>
+            ) : Array.isArray(selectedEvent.yes_players) && Array.isArray(selectedEvent.no_players) ? (
+              <div className="event-rsvp-attendance">
+                <h3>Player responses</h3>
+                <div className="event-rsvp-attendance-groups">
+                  {([
+                    { label: "Coming", names: selectedEvent.yes_players, tone: "attending" },
+                    { label: "Can’t make it", names: selectedEvent.no_players, tone: "unavailable" },
+                  ] as const).map(({ label, names, tone }) => (
+                    <section className={`event-rsvp-attendance-group ${tone}`} key={label}>
+                      <h4>{label} <span>{names.length}</span></h4>
+                      {names.length ? (
+                        <ul>
+                          {names.map((name, index) => <li key={`${name}-${index}`}>{name}</li>)}
+                        </ul>
+                      ) : (
+                        <p>No players yet</p>
+                      )}
+                    </section>
+                  ))}
+                </div>
+              </div>
             ) : (
               <div className="event-rsvp-summary">
                 <span>{selectedEvent.yes_count ?? 0} coming</span>
@@ -282,6 +352,7 @@ export default function TeamCalendar({
               </div>
             )}
             {rsvpError && <p className="profile-error" role="alert">{rsvpError}</p>}
+            {eventActionError && <p className="profile-error" role="alert">{eventActionError}</p>}
           </section>
         </div>
       )}
